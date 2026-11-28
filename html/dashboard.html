@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>OpenWeather Vietnam - Weather Dashboard</title>
+<!-- Google Fonts: Plus Jakarta Sans -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<!-- Google Material Symbols -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script src="../tailwind-dashboard-theme.js"></script>
+
+
+<link rel="stylesheet" href="../css/dashboard.css">
+</head>
+<style>body.auth-pending{visibility:hidden}</style>
+<body class="auth-pending bg-slate-100 text-slate-800 antialiased font-sans min-h-screen flex flex-col selection:bg-sky-500 selection:text-white">
+<!-- 1. TOP NAVBAR -->
+<header class="bg-navy-900 border-b border-sky-600/30 text-white sticky top-0 z-50 shadow-lg shadow-navy-950/20 backdrop-blur-md bg-opacity-95">
+<div class="w-full mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 h-16 flex items-center justify-between gap-4">
+<!-- Logo & Brand Badge -->
+<div class="flex items-center gap-3">
+<a class="flex items-center gap-2.5 group" href="home.html">
+<div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-sky-600 to-sky-400 flex items-center justify-center font-extrabold text-white text-lg shadow-md shadow-sky-500/25 group-hover:scale-105 transition-transform">
+                        OW
+                    </div>
+<div>
+<div class="flex items-center gap-2">
+<span class="font-bold text-lg tracking-tight leading-none text-white group-hover:text-sky-300 transition-colors">OpenWeather</span>
+<span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/30">Vietnam</span>
+</div>
+</div>
+</a>
+<!-- Navigation Tabs -->
+<nav class="hidden md:flex items-center gap-1.5 ml-6 pl-6 border-l border-slate-700/60">
+<button class="px-3.5 py-1.5 text-xs font-semibold rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 transition" id="navBtnHome" onclick="window.location.href='home.html'">
+                        Home Overview
+                    </button>
+<button class="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-sky-600/30 text-sky-300 border border-sky-500/40 shadow-sm flex items-center gap-1.5 transition" id="navBtnDash" onclick="handleNavClick('dashboard')">
+<span class="material-symbols-outlined text-[16px] text-sky-400">dashboard</span>
+                        Weather Dashboard
+                    </button>
+</nav>
+</div>
+<!-- Header Quick Search & Local Vietnam Clock -->
+<div class="flex items-center gap-3 md:gap-5">
+<!-- Vietnam Live Clock (ICT UTC+7) -->
+<div class="hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-800/80 border border-slate-700/60 text-xs">
+<span class="material-symbols-outlined text-amber-400 text-[18px]">schedule</span>
+<span class="text-slate-400">VN (ICT):</span>
+<span class="font-mono font-bold text-slate-100 tracking-wider" id="vnLiveClock">--:--:--</span>
+</div>
+<!-- Global City Fast Find Input -->
+<div class="relative hidden sm:block w-52 xl:w-64">
+<span class="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[18px] pointer-events-none">search</span>
+<input class="w-full bg-slate-800/90 border border-slate-700 rounded-lg pl-9 pr-8 py-1.5 text-xs text-slate-100 placeholder-slate-400 focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500 transition" id="globalSearchInput" oninput="onGlobalSearch(this.value)" placeholder="Jump to city (e.g. Da Nang)..." type="text"/>
+<kbd class="hidden xl:inline-block absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] bg-slate-700 text-slate-300 font-mono px-1 rounded">⌘K</kbd>
+</div>
+<!-- Logged In User Profile Badge -->
+<div class="flex items-center gap-2.5 pl-2 sm:pl-3 border-l border-slate-700/60">
+<div class="relative cursor-pointer group">
+<div id="userAvatarInitial" class="w-9 h-9 rounded-full bg-gradient-to-tr from-sky-600 via-indigo-600 to-sky-400 text-white font-bold text-xs flex items-center justify-center border-2 border-slate-700 shadow-sm">
+                            U
+                        </div>
+<span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 border-2 border-navy-900"></span>
+</div>
+<div class="hidden sm:block text-left">
+<div class="text-xs font-bold text-slate-100 flex items-center gap-1.5">
+    <span id="authenticatedUserName">Signed-in user</span>
+</div>
+<div class="text-[11px] text-slate-400" id="authenticatedUserEmail"></div>
+</div>
+<button id="logoutButton" class="px-3 py-1.5 text-xs font-semibold rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 transition" onclick="logoutUser()">Log out</button>
+</div>
+</div>
+</div>
+</header>
+<!-- 2. MAIN APPLICATION WORKSPACE -->
+<div class="flex-1 w-full mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 py-5 flex flex-col lg:flex-row lg:justify-center gap-6 min-h-0">
+<!-- ========================================================
+             LEFT SIDEBAR: VIETNAM AND INTERNATIONAL LOCATIONS
+             ======================================================== -->
+<aside class="w-full lg:w-80 xl:w-[360px] flex-shrink-0 bg-white rounded-2xl border border-slate-200/90 shadow-sm flex flex-col h-[650px] lg:h-[calc(100vh-104px)] overflow-hidden">
+<!-- Sidebar Header -->
+<div class="p-4 border-b border-slate-100 bg-slate-50/70 space-y-3">
+<div class="flex items-center justify-between">
+<div>
+<h2 class="text-sm font-bold text-slate-900 tracking-tight flex items-center gap-1.5">
+<span class="material-symbols-outlined text-sky-600 text-[18px]">location_on</span>
+                            Weather Locations
+                        </h2>
+<p class="text-[11px] text-slate-500">Vietnam and international cities</p>
+</div>
+<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 border border-sky-200" id="provinceCountBadge">
+                        59 Locations
+                    </span>
+</div>
+<!-- Live Search Box -->
+<div class="relative">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[18px]">search</span>
+<input class="w-full bg-white border border-slate-200 rounded-xl pl-9 pr-8 py-2 text-xs text-slate-700 placeholder-slate-400 focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100 transition shadow-inner" id="sidebarSearch" oninput="filterProvinces()" placeholder="Search city or country..." type="text"/>
+<button class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600" id="clearSearchBtn" onclick="clearSearch()">
+<span class="material-symbols-outlined text-[16px]">cancel</span>
+</button>
+</div>
+<!-- Location filters -->
+<div class="grid grid-cols-3 sm:grid-cols-5 gap-1.5 pt-1">
+<button class="region-chip active py-1 px-2 text-[11px] font-semibold rounded-lg bg-sky-600 text-white text-center transition" id="rf-all" onclick="setRegionFilter('all')">
+                        All (59)
+                    </button>
+<button class="region-chip py-1 px-2 text-[11px] font-semibold rounded-lg bg-slate-200/80 text-slate-600 hover:bg-slate-200 text-center transition" id="rf-North" onclick="setRegionFilter('North')">
+                        North
+                    </button>
+<button class="region-chip py-1 px-2 text-[11px] font-semibold rounded-lg bg-slate-200/80 text-slate-600 hover:bg-slate-200 text-center transition" id="rf-Central" onclick="setRegionFilter('Central')">
+                        Central
+                    </button>
+<button class="region-chip py-1 px-2 text-[11px] font-semibold rounded-lg bg-slate-200/80 text-slate-600 hover:bg-slate-200 text-center transition" id="rf-South" onclick="setRegionFilter('South')">
+                        South
+                    </button>
+<button class="region-chip py-1 px-2 text-[11px] font-semibold rounded-lg bg-slate-200/80 text-slate-600 hover:bg-slate-200 text-center transition" id="rf-International" onclick="setRegionFilter('International')">
+                        World
+                    </button>
+</div>
+</div>
+<!-- Province Scrollable List (Dynamic Javascript Injection) -->
+<ul class="flex-1 overflow-y-auto divide-y divide-slate-100/80 p-2 space-y-1" id="provinceListContainer">
+<!-- Rendered by JS -->
+</ul>
+</aside>
+<!-- ========================================================
+             RIGHT MAIN DASHBOARD AREA
+             ======================================================== -->
+<main class="flex-1 2xl:flex-none 2xl:w-full 2xl:max-w-[1440px] flex flex-col gap-6 min-w-0 overflow-y-auto lg:h-[calc(100vh-104px)] pr-1 pb-12">
+<div class="mb-4 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-800" id="weatherStatus" role="status" aria-live="polite" hidden></div>
+<!-- 3. MAIN HERO BANNER & OUTSIDE/INSIDE VERDICT -->
+<section class="relative shrink-0 rounded-2xl text-white overflow-hidden shadow-xl border border-slate-700/60 min-h-[260px] flex flex-col justify-between">
+<!-- Atmospheric Background Scenery & Dark Gradient Overlay -->
+<div class="absolute inset-0 z-0">
+<img alt="Vietnam Atmosphere" class="w-full h-full object-cover object-center transform scale-105 motion-safe:transition-transform duration-1000" src="https://lh3.googleusercontent.com/aida-public/AB6AXuD8jW3A83D0j8TixV8llzxCWsRn-Eu5gDYJW5I-sxVVw2hKfsuJCdun95Pflh6boT5KrLswUtTlk7yy-ePjt2xW4u1gcPQPaKAMNQZmSibg9lHkPt9xBkR-60GQpTREJWVAq7MhbGSmabLJQ5uAYfhP3U2jkGgce4I0A3pL2cvtXDlD7CRBdRJoLoNHz6cc_i4ny-EndSMOtpTk7Zgj8sgAC9oVQhGBrnxwXauwLfvP3KwsTuZaclJ-"/>
+<div class="absolute inset-0 bg-gradient-to-r from-slate-950/95 via-slate-900/85 to-navy-900/60"></div>
+<div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-transparent to-black/30"></div>
+</div>
+<!-- Content Wrapper -->
+<div class="relative z-10 p-5 sm:p-7 xl:p-8 flex flex-col gap-6 w-full">
+<!-- Top Row: Province Name, Tag, Date and Hero Temperature -->
+<div class="flex flex-col md:flex-row md:items-center justify-between gap-5">
+<div class="space-y-2">
+<div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-xs font-semibold text-sky-200 shadow-sm">
+<span class="material-symbols-outlined text-amber-300 text-[16px]">sunny</span>
+<span id="heroRegionTag">North Vietnam • Capital City</span>
+</div>
+<h1 class="text-2xl sm:text-4xl lg:text-5xl font-black tracking-tight text-white drop-shadow-md flex items-center gap-3" id="heroCityName">
+          Ha Noi, Vietnam
+</h1>
+<p class="text-xs sm:text-sm text-slate-300 font-medium flex items-center gap-2" id="heroDateTime">
+<span class="material-symbols-outlined text-sky-400 text-[16px]">calendar_today</span>
+          Select a location to load current weather
+        </p>
+</div>
+<!-- Large Scaled Temperature Display Block -->
+<div class="flex items-center gap-4 sm:gap-5 bg-slate-900/75 backdrop-blur-md rounded-2xl px-6 py-4 border border-white/15 self-start md:self-auto shadow-xl">
+<div class="text-5xl sm:text-6xl flex-shrink-0 drop-shadow" id="heroWeatherEmoji">⛅</div>
+<div>
+<div class="flex items-start leading-none">
+<span class="text-4xl sm:text-6xl font-black tracking-tighter text-white" id="heroTempDegree">28</span>
+<span class="text-2xl sm:text-3xl font-bold text-sky-300 ml-1">°C</span>
+</div>
+<div class="text-xs sm:text-sm font-bold text-sky-200 mt-1 tracking-wide" id="heroConditionDesc">
+            Scattered Clouds
+          </div>
+<div class="text-[11px] sm:text-xs text-slate-400 font-mono mt-0.5" id="heroTempRange">
+            H: 31° • L: 23°
+          </div>
+</div>
+</div>
+</div>
+<!-- Activity suggestions -->
+<div class="bg-slate-900/80 backdrop-blur-xl border border-white/15 rounded-xl p-4 sm:p-5 shadow-2xl mt-1">
+<div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 pb-3 mb-3 border-b border-white/10">
+<div class="flex items-center gap-2.5">
+<div class="w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 flex items-center justify-center font-bold text-sm shadow-sm">
+<span class="material-symbols-outlined text-[20px]">alt_route</span>
+</div>
+<div>
+<span class="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-100">
+              Activity Suggestions
+            </span>
+</div>
+</div>
+<span class="px-3.5 py-1.5 rounded-full text-xs font-extrabold uppercase tracking-wider bg-emerald-500 text-white shadow-md flex items-center gap-1.5" id="decisionMainPill">
+<span class="material-symbols-outlined text-[15px]">check_circle</span>
+          Outdoor option
+        </span>
+</div>
+<!-- 2-Column Split Verdicts -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+<!-- OUTSIDE VERDICT CARD -->
+<div class="bg-emerald-950/60 border border-emerald-500/40 rounded-xl p-3.5 relative overflow-hidden transition-all hover:border-emerald-400/70 shadow-sm" id="boxOutside">
+<div class="flex items-center justify-between mb-2">
+<div class="flex items-center gap-2 text-emerald-300 font-bold text-xs uppercase tracking-wider">
+<span class="text-base">🏃</span> Outside Activities
+            </div>
+</div>
+<h4 class="text-sm font-bold text-white mb-1 tracking-tight" id="outsideHeadline">
+            Outdoor activities
+          </h4>
+<p class="text-xs text-emerald-100/90 leading-relaxed font-normal" id="outsideDetails">
+            Select a location to load current weather and activity suggestions.
+          </p>
+</div>
+<!-- INSIDE RECOMMENDATION CARD -->
+<div class="bg-amber-950/60 border border-amber-500/40 rounded-xl p-3.5 relative overflow-hidden transition-all hover:border-amber-400/70 shadow-sm" id="boxInside">
+<div class="flex items-center justify-between mb-2">
+<div class="flex items-center gap-2 text-amber-300 font-bold text-xs uppercase tracking-wider">
+<span class="text-base">☕</span> Inside Recommendations
+            </div>
+</div>
+<h4 class="text-sm font-bold text-white mb-1 tracking-tight" id="insideHeadline">
+            Indoor activities
+          </h4>
+<p class="text-xs text-amber-100/90 leading-relaxed font-normal" id="insideDetails">
+            Select a location to load current weather and activity suggestions.
+          </p>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- 4. 24-HOUR HOURLY TIMELINE STRIP -->
+<section class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-sm">
+<div class="flex items-center justify-between mb-3">
+<h3 class="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
+<span class="material-symbols-outlined text-sky-600 text-[18px]">access_time</span>
+                        24-Hour Vietnam Weather Timeline
+                    </h3>
+<span class="text-[11px] font-medium text-slate-400 flex items-center gap-1">
+<span class="w-2 h-2 rounded-full bg-sky-500"></span>
+                        Hourly Temperature &amp; Precipitation
+                    </span>
+</div>
+<!-- Horizontal scrollable timeline -->
+<div class="flex items-center gap-3 overflow-x-auto pb-1 pt-1 hide-scrollbar" id="hourlyTimeline">
+<!-- Dynamic hourly chips inserted by JS -->
+</div>
+</section>
+<!-- Weather metrics -->
+<section>
+<div class="flex items-center justify-between mb-3 px-1">
+<h3 class="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
+<span class="material-symbols-outlined text-sky-600 text-[18px]">analytics</span>
+                        Weather Metrics
+                    </h3>
+<span class="text-[11px] text-slate-500 font-medium">Current and calculated conditions</span>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3.5">
+<!-- 1. Feels Like -->
+<div class="bg-white rounded-xl border border-slate-200/90 p-4 shadow-sm hover:border-slate-300 transition group">
+<div class="flex items-center justify-between text-slate-500 text-xs font-semibold uppercase mb-2">
+<span>1. Feels Like</span>
+<span class="material-symbols-outlined text-rose-500 text-[18px]">thermostat</span>
+</div>
+<div class="flex items-baseline gap-2">
+<span class="text-2xl font-black text-slate-900" id="metricFeelsLike">30°C</span>
+<span class="text-xs font-bold text-amber-600" id="metricFeelsDiff">+2°C higher</span>
+</div>
+<div class="text-[11px] text-slate-500 mt-1" id="metricFeelsSub">
+                            Tropical humidity adds perceived warmth
+                        </div>
+<!-- Micro visual bar -->
+<div class="w-full bg-slate-100 rounded-full h-1.5 mt-3 overflow-hidden">
+<div class="bg-gradient-to-r from-emerald-500 via-amber-500 to-rose-500 h-1.5 rounded-full" id="barFeelsLike" style="width: 65%;"></div>
+</div>
+</div>
+<!-- 2. High / Low Temp -->
+<div class="bg-white rounded-xl border border-slate-200/90 p-4 shadow-sm hover:border-slate-300 transition group">
+<div class="flex items-center justify-between text-slate-500 text-xs font-semibold uppercase mb-2">
+<span>2. High / Low Temp</span>
+<span class="material-symbols-outlined text-amber-500 text-[18px]">straighten</span>
+</div>
+<div class="flex items-baseline gap-2">
+<span class="text-2xl font-black text-slate-900" id="metricHighLow">31° / 23°</span>
+<span class="text-xs font-bold text-sky-600">8° Range</span>
+</div>
+<div class="text-[11px] text-slate-500 mt-1">
+                            Diurnal cycle across northern plains
+                        </div>
+<div class="w-full bg-slate-100 rounded-full h-1.5 mt-3 overflow-hidden">
+<div class="bg-amber-500 h-1.5 rounded-full" style="width: 75%;"></div>
+</div>
+</div>
+<!-- 3. Humidity -->
+<div class="bg-white rounded-xl border border-slate-200/90 p-4 shadow-sm hover:border-slate-300 transition group">
+<div class="flex items-center justify-between text-slate-500 text-xs font-semibold uppercase mb-2">
+<span>3. Humidity</span>
+<span class="material-symbols-outlined text-sky-500 text-[18px]">humidity_percentage</span>
+</div>
+<div class="flex items-baseline gap-2">
+<span class="text-2xl font-black text-slate-900" id="metricHumidity">65%</span>
+<span class="text-xs font-bold text-emerald-600" id="metricHumidityStatus">Pleasant Comfort</span>
+</div>
+<div class="text-[11px] text-slate-500 mt-1">
+                            Dew point calculated at 21.2°C
+                        </div>
+<div class="w-full bg-slate-100 rounded-full h-1.5 mt-3 overflow-hidden">
+<div class="bg-sky-500 h-1.5 rounded-full" id="barHumidity" style="width: 65%;"></div>
+</div>
+</div>
+<!-- 4. Wind Vector -->
+<div class="bg-white rounded-xl border border-slate-200/90 p-4 shadow-sm hover:border-slate-300 transition group">
+<div class="flex items-center justify-between text-slate-500 text-xs font-semibold uppercase mb-2">
+<span>4. Wind Vector</span>
+<span class="material-symbols-outlined text-indigo-500 text-[18px]">air</span>
+</div>
+<div class="flex items-baseline gap-2">
+<span class="text-2xl font-black text-slate-900" id="metricWindSpeed">3.2 m/s</span>
+<span class="text-xs font-semibold text-slate-600" id="metricWindKmh">~11.5 km/h</span>
+</div>
+<div class="text-[11px] text-slate-500 mt-1 flex items-center gap-1.5" id="metricWindDir">
+<span class="material-symbols-outlined text-[14px] text-sky-600">navigation</span>
+                            East-Northeast (ENE 68°) • Gentle Breeze
+                        </div>
+<div class="w-full bg-slate-100 rounded-full h-1.5 mt-3 overflow-hidden">
+<div class="bg-indigo-500 h-1.5 rounded-full" style="width: 32%;"></div>
+</div>
+</div>
+<!-- 5. Barometric Pressure -->
+<div class="bg-white rounded-xl border border-slate-200/90 p-4 shadow-sm hover:border-slate-300 transition group">
+<div class="flex items-center justify-between text-slate-500 text-xs font-semibold uppercase mb-2">
+<span>5. Pressure</span>
+<span class="material-symbols-outlined text-teal-500 text-[18px]">speed</span>
+</div>
+<div class="flex items-baseline gap-2">
+<span class="text-2xl font-black text-slate-900" id="metricPressure">1013 hPa</span>
+<span class="text-xs font-bold text-emerald-600">Stable Standard</span>
+</div>
+<div class="text-[11px] text-slate-500 mt-1">
+                            Calm atmospheric stability across region
+                        </div>
+<div class="w-full bg-slate-100 rounded-full h-1.5 mt-3 overflow-hidden">
+<div class="bg-teal-500 h-1.5 rounded-full" style="width: 58%;"></div>
+</div>
+</div>
+<!-- 6. Visibility -->
+<div class="bg-white rounded-xl border border-slate-200/90 p-4 shadow-sm hover:border-slate-300 transition group">
+<div class="flex items-center justify-between text-slate-500 text-xs font-semibold uppercase mb-2">
+<span>6. Visibility</span>
+<span class="material-symbols-outlined text-cyan-500 text-[18px]">visibility</span>
+</div>
+<div class="flex items-baseline gap-2">
+<span class="text-2xl font-black text-slate-900" id="metricVisibility">10.0 km</span>
+<span class="text-xs font-bold text-emerald-600">Maximum Clear</span>
+</div>
+<div class="text-[11px] text-slate-500 mt-1">
+                            No haze or dense fog observed
+                        </div>
+<div class="w-full bg-slate-100 rounded-full h-1.5 mt-3 overflow-hidden">
+<div class="bg-cyan-500 h-1.5 rounded-full" style="width: 100%;"></div>
+</div>
+</div>
+<!-- 7. Cloud Coverage -->
+<div class="bg-white rounded-xl border border-slate-200/90 p-4 shadow-sm hover:border-slate-300 transition group">
+<div class="flex items-center justify-between text-slate-500 text-xs font-semibold uppercase mb-2">
+<span>7. Cloud Cover</span>
+<span class="material-symbols-outlined text-slate-400 text-[18px]">cloud</span>
+</div>
+<div class="flex items-baseline gap-2">
+<span class="text-2xl font-black text-slate-900" id="metricClouds">35%</span>
+<span class="text-xs font-semibold text-slate-600">Scattered Alto</span>
+</div>
+<div class="text-[11px] text-slate-500 mt-1">
+                            Ample sunshine with broken fair-weather clouds
+                        </div>
+<div class="w-full bg-slate-100 rounded-full h-1.5 mt-3 overflow-hidden">
+<div class="bg-slate-400 h-1.5 rounded-full" id="barClouds" style="width: 35%;"></div>
+</div>
+</div>
+<!-- 8. Sunrise & Sunset -->
+<div class="bg-white rounded-xl border border-slate-200/90 p-4 shadow-sm hover:border-slate-300 transition group">
+<div class="flex items-center justify-between text-slate-500 text-xs font-semibold uppercase mb-2">
+<span>8. Sun Daylight Cycle</span>
+<span class="material-symbols-outlined text-amber-500 text-[18px]">wb_twilight</span>
+</div>
+<div class="flex items-baseline gap-2">
+<span class="text-xl sm:text-2xl font-black text-slate-900" id="metricSunTimes">05:52 / 17:34</span>
+</div>
+<div class="text-[11px] text-slate-500 mt-1 flex items-center justify-between">
+<span>Golden Hour: 16:45</span>
+<span class="text-amber-600 font-semibold">11h 42m Daylight</span>
+</div>
+<div class="w-full bg-slate-100 rounded-full h-1.5 mt-3 overflow-hidden">
+<div class="bg-gradient-to-r from-amber-400 via-orange-400 to-amber-600 h-1.5 rounded-full" style="width: 60%;"></div>
+</div>
+</div>
+<!-- 9. Current Precipitation -->
+<div class="bg-white rounded-xl border border-slate-200/90 p-4 shadow-sm hover:border-slate-300 transition group">
+<div class="flex items-center justify-between text-slate-500 text-xs font-semibold uppercase mb-2">
+<span>9. Current Rain</span>
+<span class="material-symbols-outlined text-violet-500 text-[18px]">water_drop</span>
+</div>
+<div class="flex items-baseline gap-2">
+<span class="text-2xl font-black text-slate-900" id="metricPrecipitation">Select a location</span>
+</div>
+<div class="text-[11px] text-slate-500 mt-1">OpenWeather rainfall in the last hour</div>
+<div class="w-full bg-slate-100 rounded-full h-1.5 mt-3 overflow-hidden">
+<div class="bg-sky-500 h-1.5 rounded-full" id="barPrecipitation" style="width: 0%;"></div>
+</div>
+</div>
+</div>
+</section>
+<!-- 5-Day Outlook Strip -->
+<div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-sm">
+<div class="flex items-center justify-between mb-3">
+<span class="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
+<span class="material-symbols-outlined text-sky-600 text-[18px]">date_range</span>
+                            5-Day Vietnam Outlook
+                        </span>
+<span class="text-[11px] font-semibold text-slate-400" id="forecastRegionSub">Province Regional Trend</span>
+</div>
+<div class="grid grid-cols-5 gap-2" id="forecastStrip">
+<!-- Dynamic 5 Day forecast cards -->
+</div>
+</div>
+</div>
+</main>
+</div>
+<!-- ========================================================
+         JAVASCRIPT LOGIC: PROVINCES, REAL-TIME CLOCK, METRICS
+         ======================================================== -->
+<script src="../js/weather-locations.js" defer></script>
+<script src="../js/dashboard.js" defer></script>
+<script type="module" src="../js/dashboard-auth.js"></script>
+</body></html>

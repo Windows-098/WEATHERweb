@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>OpenWeather Vietnam - Outdoor/Indoor Weather Intelligence Platform</title>
+<!-- Google Fonts: Plus Jakarta Sans -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<!-- Google Material Symbols -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            200: '#bae6fd',
+                            400: '#38bdf8',
+                            500: '#0ea5e9',
+                            600: '#0284c7',
+                            700: '#0369a1',
+                            800: '#075985',
+                            900: '#0c4a6e',
+                        },
+                        navy: {
+                            800: '#1e293b',
+                            850: '#172033',
+                            900: '#0f172a',
+                            950: '#090d16',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        /* Custom scrollbar for desktop elegance */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(241, 245, 249, 0.7);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        .hide-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .hide-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 450, 'GRAD' 0, 'opsz' 22;
+            vertical-align: middle;
+        }
+        .material-symbols-outlined.fill-1 {
+            font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 22;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 antialiased font-sans min-h-screen flex flex-col selection:bg-sky-500 selection:text-white">
+<!-- 1. TOP NAVBAR -->
+<header class="bg-navy-900 border-b border-sky-600/30 text-white sticky top-0 z-50 shadow-lg shadow-navy-950/20 backdrop-blur-md bg-opacity-95">
+<div class="max-w-[1680px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+<!-- Logo & Brand Badge -->
+<div class="flex items-center gap-3">
+<a class="flex items-center gap-2.5 group" href="#">
+<div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-sky-600 to-sky-400 flex items-center justify-center font-extrabold text-white text-lg shadow-md shadow-sky-500/25 group-hover:scale-105 transition-transform">
+                        OW
+                    </div>
+<div>
+<div class="flex items-center gap-2">
+<span class="font-bold text-lg tracking-tight leading-none text-white group-hover:text-sky-300 transition-colors">OpenWeather</span>
+<span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/30">Vietnam</span>
+</div>
+<span class="text-[11px] font-medium text-slate-400 flex items-center gap-1 mt-0.5">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                            Outside &amp; Inside Decision Engine
+                        </span>
+</div>
+</a>
+<!-- Navigation Tabs -->
+<nav class="hidden md:flex items-center gap-1.5 ml-6 pl-6 border-l border-slate-700/60">
+<button class="px-3.5 py-1.5 text-xs font-semibold rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 transition" id="navBtnHome" onclick="handleNavClick('home')">
+                        Home Overview
+                    </button>
+<button class="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-sky-600/30 text-sky-300 border border-sky-500/40 shadow-sm flex items-center gap-1.5 transition" id="navBtnDash" onclick="handleNavClick('dashboard')">
+<span class="material-symbols-outlined text-[16px] text-sky-400">dashboard</span>
+                        Weather Dashboard
+                    </button>
+</nav>
+</div>
+<!-- Header Quick Search & Local Vietnam Clock -->
+<div class="flex items-center gap-3 md:gap-5">
+<!-- Vietnam Live Clock (ICT UTC+7) -->
+<div class="hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-800/80 border border-slate-700/60 text-xs">
+<span class="material-symbols-outlined text-amber-400 text-[18px]">schedule</span>
+<span class="text-slate-400">VN (ICT):</span>
+<span class="font-mono font-bold text-slate-100 tracking-wider" id="vnLiveClock">--:--:--</span>
+</div>
+<!-- Global City Fast Find Input -->
+<div class="relative hidden sm:block w-52 xl:w-64">
+<span class="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[18px] pointer-events-none">search</span>
+<input class="w-full bg-slate-800/90 border border-slate-700 rounded-lg pl-9 pr-8 py-1.5 text-xs text-slate-100 placeholder-slate-400 focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500 transition" id="globalSearchInput" oninput="onGlobalSearch(this.value)" placeholder="Jump to city (e.g. Da Nang)..." type="text"/>
+<kbd class="hidden xl:inline-block absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] bg-slate-700 text-slate-300 font-mono px-1 rounded">⌘K</kbd>
+</div>
+<!-- Logged In User Profile Badge -->
+<div class="flex items-center gap-2.5 pl-2 sm:pl-3 border-l border-slate-700/60">
+<div class="relative cursor-pointer group">
+<div class="w-9 h-9 rounded-full bg-gradient-to-tr from-sky-600 via-indigo-600 to-sky-400 text-white font-bold text-xs flex items-center justify-center border-2 border-slate-700 shadow-sm">
+                            MT
+                        </div>
+<span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 border-2 border-navy-900"></span>
+</div>
+<div class="hidden sm:block text-left">
+<div class="text-xs font-bold text-slate-100 flex items-center gap-1.5">
+                            Minh T.
+                            <span class="text-[9px] font-bold px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">PRO</span>
+</div>
+<div class="text-[11px] text-slate-400">Vietnam Explorer</div>
+</div>
+</div>
+</div>
+</div>
+</header>
+<!-- 2. MAIN APPLICATION WORKSPACE -->
+<div class="flex-1 max-w-[1680px] w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 flex flex-col lg:flex-row gap-5 overflow-hidden">
+<!-- ========================================================
+             LEFT SIDEBAR: 63 VIETNAM PROVINCES & REGIONAL FILTER
+             ======================================================== -->
+<aside class="w-full lg:w-80 xl:w-96 flex-shrink-0 bg-white rounded-2xl border border-slate-200/90 shadow-sm flex flex-col h-auto lg:h-[calc(100vh-108px)] max-h-[880px] overflow-hidden">
+<!-- Sidebar Header -->
+<div class="p-4 border-b border-slate-100 bg-slate-50/70 space-y-3">
+<div class="flex items-center justify-between">
+<div>
+<h2 class="text-sm font-bold text-slate-900 tracking-tight flex items-center gap-1.5">
+<span class="material-symbols-outlined text-sky-600 text-[18px]">location_on</span>
+                            Vietnam Provinces
+                        </h2>
+<p class="text-[11px] text-slate-500">Live multi-province conditions</p>
+</div>
+<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 border border-sky-200" id="provinceCountBadge">
+                        63 Cities
+                    </span>
+</div>
+<!-- Live Search Box -->
+<div class="relative">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[18px]">search</span>
+<input class="w-full bg-white border border-slate-200 rounded-xl pl-9 pr-8 py-2 text-xs text-slate-700 placeholder-slate-400 focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100 transition shadow-inner" id="sidebarSearch" oninput="filterProvinces()" placeholder="Search 63 provinces (e.g. Sapa, Hue)..." type="text"/>
+<button class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600" id="clearSearchBtn" onclick="clearSearch()">
+<span class="material-symbols-outlined text-[16px]">cancel</span>
+</button>
+</div>
+<!-- Regional Filters: All / North / Central / South -->
+<div class="flex items-center gap-1.5 pt-1">
+<button class="region-chip active flex-1 py-1 px-2 text-[11px] font-semibold rounded-lg bg-sky-600 text-white text-center transition" id="rf-all" onclick="setRegionFilter('all')">
+                        All (63)
+                    </button>
+<button class="region-chip flex-1 py-1 px-2 text-[11px] font-semibold rounded-lg bg-slate-200/80 text-slate-600 hover:bg-slate-200 text-center transition" id="rf-North" onclick="setRegionFilter('North')">
+                        North
+                    </button>
+<button class="region-chip flex-1 py-1 px-2 text-[11px] font-semibold rounded-lg bg-slate-200/80 text-slate-600 hover:bg-slate-200 text-center transition" id="rf-Central" onclick="setRegionFilter('Central')">
+                        Central
+                    </button>
+<button class="region-chip flex-1 py-1 px-2 text-[11px] font-semibold rounded-lg bg-slate-200/80 text-slate-600 hover:bg-slate-200 text-center transition" id="rf-South" onclick="setRegionFilter('South')">
+                        South
+                    </button>
+</div>
+</div>
+<!-- Province Scrollable List (Dynamic Javascript Injection) -->
+<ul class="flex-1 overflow-y-auto divide-y divide-slate-100/80 p-2 space-y-1" id="provinceListContainer">
+<!-- Rendered by JS -->
+</ul>
+<!-- Sidebar Footer Quick Tip -->
+<div class="p-3 bg-slate-50 border-t border-slate-100 text-[11px] text-slate-500 flex items-center justify-between">
+<span class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[15px] text-emerald-600">verified</span>
+                    Instant Outside/Inside Sync
+                </span>
+<span class="text-slate-400 font-mono text-[10px]">VN 63/63</span>
+</div>
+</aside>
+<!-- ========================================================
+             RIGHT MAIN DASHBOARD AREA
+             ======================================================== -->
+<main class="flex-1 flex flex-col gap-5 min-w-0 overflow-y-auto lg:h-[calc(100vh-108px)] max-h-[880px] pr-1 pb-10">
+<!-- 3. MAIN HERO BANNER & OUTSIDE/INSIDE VERDICT -->
+<section class="bg-gradient-to-br from-navy-900 via-sky-950 to-brand-800 rounded-2xl text-white p-5 sm:p-7 shadow-lg shadow-sky-950/15 relative overflow-hidden border border-sky-800/40">
+<!-- Ambient Glow Decoration -->
+<div class="absolute -right-20 -top-20 w-80 h-80 rounded-full bg-sky-500/15 blur-3xl pointer-events-none"></div>
+<div class="absolute right-1/3 -bottom-20 w-60 h-60 rounded-full bg-indigo-500/10 blur-2xl pointer-events-none"></div>
+<div class="relative z-10 flex flex-col gap-6">
+<!-- Top Bar in Hero: Location & Status -->
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+<div>
+<div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-[11px] font-semibold text-sky-200 mb-2">
+<span class="material-symbols-outlined text-amber-300 text-[14px]">sunny</span>
+<span id="heroRegionTag">Northern Vietnam • Red River Delta</span>
+</div>
+<h1 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-white flex items-center gap-3" id="heroCityName">
+                                Ha Noi, Vietnam
+                            </h1>
+<p class="text-xs sm:text-sm text-sky-200/80 font-medium mt-1 flex items-center gap-1.5" id="heroDateTime">
+<span class="material-symbols-outlined text-[15px]">calendar_today</span>
+                                Sunday, October 18, 2026 • Live Sync Active
+                            </p>
+</div>
+<!-- Right Temperature Display Block -->
+<div class="flex items-center gap-4 bg-white/10 backdrop-blur-md rounded-2xl px-5 py-3 border border-white/15 self-start sm:self-auto shadow-inner">
+<div class="text-4xl sm:text-5xl" id="heroWeatherEmoji">⛅</div>
+<div>
+<div class="flex items-start">
+<span class="text-4xl sm:text-5xl font-black tracking-tighter leading-none" id="heroTempDegree">28</span>
+<span class="text-xl sm:text-2xl font-bold text-sky-300 ml-0.5">°C</span>
+</div>
+<div class="text-[12px] font-semibold text-sky-200 mt-1" id="heroConditionDesc">
+                                    Scattered Clouds
+                                </div>
+<div class="text-[11px] text-sky-300/70 font-mono" id="heroTempRange">
+                                    H: 31° • L: 23°
+                                </div>
+</div>
+</div>
+</div>
+<!-- DECISION ENGINE: OUTSIDE VS INSIDE HELPER (KEY FOCUS) -->
+<div class="bg-navy-950/70 backdrop-blur-xl border border-white/15 rounded-xl p-4 sm:p-5 shadow-2xl">
+<div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-2 pb-3 mb-3 border-b border-white/10">
+<div class="flex items-center gap-2">
+<div class="w-7 h-7 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 flex items-center justify-center font-bold text-xs">
+<span class="material-symbols-outlined text-[18px]">alt_route</span>
+</div>
+<div>
+<span class="text-xs font-bold uppercase tracking-wider text-slate-200">
+                                        Outside or Inside Decision Engine
+                                    </span>
+<span class="hidden sm:inline-block ml-2 text-[11px] text-sky-300/80">"A quick way of deciding outside and inside"</span>
+</div>
+</div>
+<span class="px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-emerald-500 text-white shadow-sm flex items-center gap-1.5" id="decisionMainPill">
+<span class="material-symbols-outlined text-[14px]">check_circle</span>
+                                Outside Favorable Now
+                            </span>
+</div>
+<!-- 2-Column Split: Outside Verdict vs Inside Recommendation -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+<!-- OUTSIDE VERDICT CARD -->
+<div class="bg-emerald-950/40 border border-emerald-500/30 rounded-xl p-3.5 relative overflow-hidden transition-all hover:border-emerald-400/60" id="boxOutside">
+<div class="flex items-center justify-between mb-2">
+<div class="flex items-center gap-2 text-emerald-300 font-bold text-xs uppercase tracking-wider">
+<span class="text-base">🏃</span> Outside Activities
+                                    </div>
+<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30" id="outsideScoreBadge">
+                                        8.8 / 10 Score
+                                    </span>
+</div>
+<h4 class="text-sm font-bold text-white mb-1" id="outsideHeadline">
+                                    Optimal for outdoor walking, cycling &amp; dining
+                                </h4>
+<p class="text-xs text-emerald-200/90 leading-relaxed" id="outsideDetails">
+                                    Pleasant breeze (3.2 m/s), low rain threat, and gentle humidity make it ideal for West Lake strolls, Old Quarter street excursions, or rooftop gatherings.
+                                </p>
+</div>
+<!-- INSIDE RECOMMENDATION CARD -->
+<div class="bg-amber-950/40 border border-amber-500/30 rounded-xl p-3.5 relative overflow-hidden transition-all hover:border-amber-400/60" id="boxInside">
+<div class="flex items-center justify-between mb-2">
+<div class="flex items-center gap-2 text-amber-300 font-bold text-xs uppercase tracking-wider">
+<span class="text-base">☕</span> Inside Recommendations
+                                    </div>
+<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30" id="insideScoreBadge">
+                                        Peak Sun Window
+                                    </span>
+</div>
+<h4 class="text-sm font-bold text-white mb-1" id="insideHeadline">
+                                    Midday UV Window (11:30 - 14:00)
+                                </h4>
+<p class="text-xs text-amber-200/90 leading-relaxed" id="insideDetails">
+                                    During early afternoon high temperatures, opt for air-conditioned egg coffee cafes, local art galleries, indoor co-working, or Vincom center shopping.
+                                </p>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- 4. 24-HOUR HOURLY TIMELINE STRIP -->
+<section class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-sm">
+<div class="flex items-center justify-between mb-3">
+<h3 class="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
+<span class="material-symbols-outlined text-sky-600 text-[18px]">access_time</span>
+                        24-Hour Vietnam Weather Timeline
+                    </h3>
+<span class="text-[11px] font-medium text-slate-400 flex items-center gap-1">
+<span class="w-2 h-2 rounded-full bg-sky-500"></span>
+                        Hourly Temperature &amp; Precipitation
+                    </span>
+</div>
+<!-- Horizontal scrollable timeline -->
+<div class="flex items-center gap-3 overflow-x-auto pb-1 pt-1 hide-scrollbar" id="hourlyTimeline">
+<!-- Dynamic hourly chips inserted by JS -->
+</div>
+</section>
+<!-- 5. THE 9 DEEP METEOROLOGICAL METRIC CARDS -->
+<section>
+<div class="flex items-center justify-between mb-3 px-1">
+<h3 class="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
+<span class="material-symbols-outlined text-sky-600 text-[18px]">analytics</span>
+                        Deep Meteorological Metrics
+                    </h3>
+<span class="text-[11px] text-slate-500 font-medium">Calibrated for Vietnamese Tropical Climate</span>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3.5">
+<!-- 1. Feels Like -->
+<div class="bg-white rounded-xl border border-slate-200/90 p-4 shadow-sm hover:border-slate-300 transition group">
+<div class="flex items-center justify-between text-slate-500 text-xs font-semibold uppercase mb-2">
+<span>1. Feels Like</span>
+<span class="material-symbols-outlined text-rose-500 text-[18px]">thermostat</span>
+</div>
+<div class="flex items-baseline gap-2">
+<span class="text-2xl font-black text-slate-900" id="metricFeelsLike">30°C</span>
+<span class="text-xs font-bold text-amber-600" id="metricFeelsDiff">+2°C higher</span>
+</div>
+<div class="text-[11px] text-slate-500 mt-1" id="metricFeelsSub">
+                            Tropical humidity adds perceived warmth
+                        </div>
+<!-- Micro visual bar -->
+<div class="w-full bg-slate-100 rounded-full h-1.5 mt-3 overflow-hidden">
+<div class="bg-gradient-to-r from-emerald-500 via-amber-500 to-rose-500 h-1.5 rounded-full" id="barFeelsLike" style="width: 65%;"></div>
+</div>
+</div>
+<!-- 2. High / Low Temp -->
+<div class="bg-white rounded-xl border border-slate-200/90 p-4 shadow-sm hover:border-slate-300 transition group">
+<div class="flex items-center justify-between text-slate-500 text-xs font-semibold uppercase mb-2">
+<span>2. High / Low Temp</span>
+<span class="material-symbols-outlined text-amber-500 text-[18px]">straighten</span>
+</div>
+<div class="flex items-baseline gap-2">
+<span class="text-2xl font-black text-slate-900" id="metricHighLow">31° / 23°</span>
+<span class="text-xs font-bold text-sky-600">8° Range</span>
+</div>
+<div class="text-[11px] text-slate-500 mt-1">
+                            Diurnal cycle across northern plains
+                        </div>
+<div class="w-full bg-slate-100 rounded-full h-1.5 mt-3 overflow-hidden">
+<div class="bg-amber-500 h-1.5 rounded-full" style="width: 75%;"></div>
+</div>
+</div>
+<!-- 3. Humidity -->
+<div class="bg-white rounded-xl border border-slate-200/90 p-4 shadow-sm hover:border-slate-300 transition group">
+<div class="flex items-center justify-between text-slate-500 text-xs font-semibold uppercase mb-2">
+<span>3. Humidity</span>
+<span class="material-symbols-outlined text-sky-500 text-[18px]">humidity_percentage</span>
+</div>
+<div class="flex items-baseline gap-2">
+<span class="text-2xl font-black text-slate-900" id="metricHumidity">65%</span>
+<span class="text-xs font-bold text-emerald-600" id="metricHumidityStatus">Pleasant Comfort</span>
+</div>
+<div class="text-[11px] text-slate-500 mt-1">
+                            Dew point calculated at 21.2°C
+                        </div>
+<div class="w-full bg-slate-100 rounded-full h-1.5 mt-3 overflow-hidden">
+<div class="bg-sky-500 h-1.5 rounded-full" id="barHumidity" style="width: 65%;"></div>
+</div>
+</div>
+<!-- 4. Wind Vector -->
+<div class="bg-white rounded-xl border border-slate-200/90 p-4 shadow-sm hover:border-slate-300 transition group">
+<div class="flex items-center justify-between text-slate-500 text-xs font-semibold uppercase mb-2">
+<span>4. Wind Vector</span>
+<span class="material-symbols-outlined text-indigo-500 text-[18px]">air</span>
+</div>
+<div class="flex items-baseline gap-2">
+<span class="text-2xl font-black text-slate-900" id="metricWindSpeed">3.2 m/s</span>
+<span class="text-xs font-semibold text-slate-600" id="metricWindKmh">~11.5 km/h</span>
+</div>
+<div class="text-[11px] text-slate-500 mt-1 flex items-center gap-1.5" id="metricWindDir">
+<span class="material-symbols-outlined text-[14px] text-sky-600">navigation</span>
+                            East-Northeast (ENE 68°) • Gentle Breeze
+                        </div>
+<div class="w-full bg-slate-100 rounded-full h-1.5 mt-3 overflow-hidden">
+<div class="bg-indigo-500 h-1.5 rounded-full" style="width: 32%;"></div>
+</div>
+</div>
+<!-- 5. Barometric Pressure -->
+<div class="bg-white rounded-xl border border-slate-200/90 p-4 shadow-sm hover:border-slate-300 transition group">
+<div class="flex items-center justify-between text-slate-500 text-xs font-semibold uppercase mb-2">
+<span>5. Pressure</span>
+<span class="material-symbols-outlined text-teal-500 text-[18px]">speed</span>
+</div>
+<div class="flex items-baseline gap-2">
+<span class="text-2xl font-black text-slate-900" id="metricPressure">1013 hPa</span>
+<span class="text-xs font-bold text-emerald-600">Stable Standard</span>
+</div>
+<div class="text-[11px] text-slate-500 mt-1">
+                            Calm atmospheric stability across region
+                        </div>
+<div class="w-full bg-slate-100 rounded-full h-1.5 mt-3 overflow-hidden">
+<div class="bg-teal-500 h-1.5 rounded-full" style="width: 58%;"></div>
+</div>
+</div>
+<!-- 6. Visibility -->
+<div class="bg-white rounded-xl border border-slate-200/90 p-4 shadow-sm hover:border-slate-300 transition group">
+<div class="flex items-center justify-between text-slate-500 text-xs font-semibold uppercase mb-2">
+<span>6. Visibility</span>
+<span class="material-symbols-outlined text-cyan-500 text-[18px]">visibility</span>
+</div>
+<div class="flex items-baseline gap-2">
+<span class="text-2xl font-black text-slate-900" id="metricVisibility">10.0 km</span>
+<span class="text-xs font-bold text-emerald-600">Maximum Clear</span>
+</div>
+<div class="text-[11px] text-slate-500 mt-1">
+                            No haze or dense fog observed
+                        </div>
+<div class="w-full bg-slate-100 rounded-full h-1.5 mt-3 overflow-hidden">
+<div class="bg-cyan-500 h-1.5 rounded-full" style="width: 100%;"></div>
+</div>
+</div>
+<!-- 7. Cloud Coverage -->
+<div class="bg-white rounded-xl border border-slate-200/90 p-4 shadow-sm hover:border-slate-300 transition group">
+<div class="flex items-center justify-between text-slate-500 text-xs font-semibold uppercase mb-2">
+<span>7. Cloud Cover</span>
+<span class="material-symbols-outlined text-slate-400 text-[18px]">cloud</span>
+</div>
+<div class="flex items-baseline gap-2">
+<span class="text-2xl font-black text-slate-900" id="metricClouds">35%</span>
+<span class="text-xs font-semibold text-slate-600">Scattered Alto</span>
+</div>
+<div class="text-[11px] text-slate-500 mt-1">
+                            Ample sunshine with broken fair-weather clouds
+                        </div>
+<div class="w-full bg-slate-100 rounded-full h-1.5 mt-3 overflow-hidden">
+<div class="bg-slate-400 h-1.5 rounded-full" id="barClouds" style="width: 35%;"></div>
+</div>
+</div>
+<!-- 8. Sunrise & Sunset -->
+<div class="bg-white rounded-xl border border-slate-200/90 p-4 shadow-sm hover:border-slate-300 transition group">
+<div class="flex items-center justify-between text-slate-500 text-xs font-semibold uppercase mb-2">
+<span>8. Sun Daylight Cycle</span>
+<span class="material-symbols-outlined text-amber-500 text-[18px]">wb_twilight</span>
+</div>
+<div class="flex items-baseline gap-2">
+<span class="text-xl sm:text-2xl font-black text-slate-900" id="metricSunTimes">05:52 / 17:34</span>
+</div>
+<div class="text-[11px] text-slate-500 mt-1 flex items-center justify-between">
+<span>Golden Hour: 16:45</span>
+<span class="text-amber-600 font-semibold">11h 42m Daylight</span>
+</div>
+<div class="w-full bg-slate-100 rounded-full h-1.5 mt-3 overflow-hidden">
+<div class="bg-gradient-to-r from-amber-400 via-orange-400 to-amber-600 h-1.5 rounded-full" style="width: 60%;"></div>
+</div>
+</div>
+<!-- 9. Precipitation Risk & UV Index -->
+<div class="bg-white rounded-xl border border-slate-200/90 p-4 shadow-sm hover:border-slate-300 transition group">
+<div class="flex items-center justify-between text-slate-500 text-xs font-semibold uppercase mb-2">
+<span>9. Rain &amp; UV Index</span>
+<span class="material-symbols-outlined text-violet-500 text-[18px]">water_drop</span>
+</div>
+<div class="flex items-baseline gap-2">
+<span class="text-2xl font-black text-slate-900" id="metricRainUv">10% / UV 5</span>
+<span class="text-xs font-bold text-emerald-600">Low Threat</span>
+</div>
+<div class="text-[11px] text-slate-500 mt-1">
+                            Sunscreen recommended if out past 11:30 AM
+                        </div>
+<div class="w-full bg-slate-100 rounded-full h-1.5 mt-3 overflow-hidden">
+<div class="bg-violet-500 h-1.5 rounded-full" style="width: 20%;"></div>
+</div>
+</div>
+</div>
+</section>
+<!-- 6. VIETNAM AIR QUALITY & 5-DAY PROVINCE OUTLOOK STRIP -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-3.5">
+<!-- Air Quality Card (AQI) -->
+<div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-sm flex flex-col justify-between">
+<div>
+<div class="flex items-center justify-between mb-3">
+<span class="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
+<span class="material-symbols-outlined text-emerald-600 text-[18px]">eco</span>
+                                Vietnam AQI &amp; PM2.5
+                            </span>
+<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200" id="aqiBadge">
+                                Moderate • 54
+                            </span>
+</div>
+<div class="flex items-center gap-4 my-2">
+<div class="w-14 h-14 rounded-2xl bg-emerald-50 border border-emerald-200 flex flex-col items-center justify-center">
+<span class="text-xl font-black text-emerald-700" id="aqiValue">54</span>
+<span class="text-[9px] uppercase font-bold text-emerald-600">US AQI</span>
+</div>
+<div>
+<h4 class="text-xs font-bold text-slate-800" id="aqiVerdict">Acceptable Air Quality</h4>
+<p class="text-[11px] text-slate-500 mt-0.5 leading-snug">
+                                    Sensitive individuals should consider limiting heavy outdoor cardio during midday peak traffic.
+                                </p>
+</div>
+</div>
+</div>
+<div class="text-[11px] text-slate-400 pt-2 border-t border-slate-100 flex items-center justify-between">
+<span>PM2.5: 14.2 µg/m³</span>
+<span>O3: 42 ppb</span>
+</div>
+</div>
+<!-- 5-Day Outlook Strip (Spans 2 columns) -->
+<div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200/90 p-4 shadow-sm">
+<div class="flex items-center justify-between mb-3">
+<span class="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
+<span class="material-symbols-outlined text-sky-600 text-[18px]">date_range</span>
+                            5-Day Vietnam Outlook
+                        </span>
+<span class="text-[11px] font-semibold text-slate-400" id="forecastRegionSub">Province Regional Trend</span>
+</div>
+<div class="grid grid-cols-5 gap-2" id="forecastStrip">
+<!-- Dynamic 5 Day forecast cards -->
+</div>
+</div>
+</div>
+</main>
+</div>
+<!-- ========================================================
+         JAVASCRIPT LOGIC: PROVINCES, REAL-TIME CLOCK, METRICS
+         ======================================================== -->
+<script>
+        /* Complete 63 Vietnam Provinces & Cities with Region & Coordinate Data */
+        const VIETNAM_PROVINCES_DATA = [
+            { name: "Ha Noi", region: "North", temp: 28, weather: "Scattered Clouds", icon: "⛅", desc: "Northern Vietnam • Capital City", outsideVerdict: "Optimal for outdoor dining, cycling & West Lake walking", insideVerdict: "Peak UV between 11:30–14:00; recommend air-conditioned indoor cafe", score: 8.8 },
+            { name: "Ho Chi Minh City", region: "South", temp: 32, weather: "Tropical Sun & Humid", icon: "☀️", desc: "Southern Vietnam • Mekong Metropolitan", outsideVerdict: "Morning & evening runs along Saigon River are superb", insideVerdict: "High afternoon heat index (35°C). Enjoy cozy coffee shops & modern malls", score: 7.9 },
+            { name: "Da Nang", region: "Central", temp: 30, weather: "Coastal Breeze", icon: "🌤️", desc: "Central Coastal Vietnam", outsideVerdict: "My Khe Beach walking, Dragon Bridge & Son Tra Peninsula ideal", insideVerdict: "High noon sun on sandy shores; choose beachside cafes during 12:00-14:00", score: 9.2 },
+            { name: "Hai Phong", region: "North", temp: 27, weather: "Pleasant Maritime", icon: "⛅", desc: "Red River Delta • Port City", outsideVerdict: "Favorable conditions for street food tours and coastal boardwalks", insideVerdict: "Slight evening sea mist; great for cozy hotpot restaurants", score: 8.6 },
+            { name: "Can Tho", region: "South", temp: 31, weather: "Warm Delta Breeze", icon: "🌤️", desc: "Mekong River Delta Hub", outsideVerdict: "Cai Rang floating market early excursion highly recommended", insideVerdict: "Afternoon tropical shower potential; shelter in riverside orchard lodges", score: 8.2 },
+            { name: "An Giang", region: "South", temp: 31, weather: "Sunny & Gentle", icon: "☀️", desc: "Mekong Delta Region", outsideVerdict: "Tra Su Cajuput Forest boat tour perfect today", insideVerdict: "Warm afternoon sun; visit Chau Doc local craft centers", score: 8.4 },
+            { name: "Ba Ria - Vung Tau", region: "South", temp: 29, weather: "Sea Breeze & Clear", icon: "🌊", desc: "Southern Coastal Region", outsideVerdict: "Front Beach & Back Beach cycling with ocean breezes", insideVerdict: "Rooftop lounges and coastal seafood indoor halls", score: 9.1 },
+            { name: "Bac Giang", region: "North", temp: 27, weather: "Partly Cloudy", icon: "⛅", desc: "Northeast Vietnam", outsideVerdict: "Pleasant weather for fruit orchard excursions", insideVerdict: "Indoor artisan tea houses during warmer midday hours", score: 8.5 },
+            { name: "Bac Kan", region: "North", temp: 25, weather: "Cool Mountain Air", icon: "🍃", desc: "Northeast Highland Region", outsideVerdict: "Ba Be Lake boating and mountain trekking highly favored", insideVerdict: "Evening mountain chill; warm indoor fireside homestays", score: 9.0 },
+            { name: "Bac Lieu", region: "South", temp: 30, weather: "Coastal Sunshine", icon: "☀️", desc: "Mekong Coastal Region", outsideVerdict: "Wind farm sightseeing and coastal dike exploring", insideVerdict: "Indoor visits to historical Prince of Bac Lieu mansion", score: 8.3 },
+            { name: "Bac Ninh", region: "North", temp: 28, weather: "Mild & Dry", icon: "🌤️", desc: "Red River Delta", outsideVerdict: "Visiting Quan Ho cultural temples and outdoor pagodas", insideVerdict: "Traditional folk craft workshops & tea ceremonies", score: 8.7 },
+            { name: "Ben Tre", region: "South", temp: 31, weather: "Gentle Canal Wind", icon: "🌴", desc: "Coconut Country Delta", outsideVerdict: "Bicycle tours along winding shaded village canals", insideVerdict: "Coconut candy craft workshops under covered shelters", score: 8.6 },
+            { name: "Binh Dinh", region: "Central", temp: 29, weather: "Sunny Coastline", icon: "☀️", desc: "Central Coastal • Quy Nhon", outsideVerdict: "Eo Gio coastal cliff walkway and Ky Co beach activities", insideVerdict: "Local seafood indoor dining during midday sun peaks", score: 8.9 },
+            { name: "Binh Duong", region: "South", temp: 32, weather: "Warm & Clear", icon: "🌤️", desc: "Southeast Inland Region", outsideVerdict: "Parks and eco-resorts pleasant before 11:00 AM", insideVerdict: "Modern shopping complexes and pottery gallery visits", score: 7.8 },
+            { name: "Binh Phuoc", region: "South", temp: 31, weather: "Sunny Rubber Forests", icon: "⛅", desc: "Southeast Border Region", outsideVerdict: "Scenic drives through rubber and cashew plantation trails", insideVerdict: "Indoor cultural museums and cafes during noon peak", score: 8.0 },
+            { name: "Binh Thuan", region: "Central", temp: 31, weather: "Dry Sand Dune Sun", icon: "🏖️", desc: "South Central Coast • Phan Thiet", outsideVerdict: "Mui Ne sand dunes surfing best at sunrise and late afternoon", insideVerdict: "Resort spa relaxation and indoor cafes from 11:30 to 14:30", score: 8.5 },
+            { name: "Ca Mau", region: "South", temp: 30, weather: "Mangrove Breeze", icon: "🌊", desc: "Southernmost Tip of Vietnam", outsideVerdict: "Ca Mau Cape national park boardwalk excursions", insideVerdict: "Rest inside eco-huts and taste fresh mangrove crab", score: 8.4 },
+            { name: "Cao Bang", region: "North", temp: 24, weather: "Crisp Mountain Breeze", icon: "🏞️", desc: "Northern Border Highlands", outsideVerdict: "Ban Gioc Waterfall and Nguom Ngao Cave walks sublime", insideVerdict: "Cozy local Tay homestays with warm hearth cooking", score: 9.4 },
+            { name: "Dak Lak", region: "Central", temp: 27, weather: "Highland Breeze", icon: "☕", desc: "Central Highlands • Buon Ma Thuot", outsideVerdict: "Lak Lake canoeing and waterfall hikes in fresh mountain air", insideVerdict: "World Coffee Museum and premier indoor cupping rooms", score: 9.0 },
+            { name: "Dak Nong", region: "Central", temp: 26, weather: "Pleasant & Fresh", icon: "🍃", desc: "Central Highlands • Geopark", outsideVerdict: "Dray Sap waterfall and volcanic cave outdoor trekking", insideVerdict: "Local pepper and coffee farm indoor tasting stations", score: 8.9 },
+            { name: "Dien Bien", region: "North", temp: 26, weather: "Sunny Mountain Valley", icon: "🌤️", desc: "Northwest Highlands", outsideVerdict: "Historical valley tours and mountain pass photo scenic stops", insideVerdict: "Dien Bien Phu victory museum indoor exhibitions", score: 8.7 },
+            { name: "Dong Nai", region: "South", temp: 32, weather: "Sunny Inland", icon: "☀️", desc: "Southeast Region", outsideVerdict: "Nam Cat Tien National Park hiking before midday", insideVerdict: "Indoor wellness resorts and air-conditioned dining", score: 7.9 },
+            { name: "Dong Thap", region: "South", temp: 31, weather: "Warm Lotus Breeze", icon: "🪷", desc: "Mekong Lotus Province", outsideVerdict: "Tram Chim National Park bird watching outdoor boats", insideVerdict: "Lotus tea tasting rooms and village heritage houses", score: 8.5 },
+            { name: "Gia Lai", region: "Central", temp: 26, weather: "Cool Pine Breeze", icon: "🌲", desc: "Central Highlands • Pleiku", outsideVerdict: "Bien Ho (Sea Lake) outdoor walks and pine trail cycling", insideVerdict: "Pleiku dry pho indoor specialty culinary explorations", score: 9.0 },
+            { name: "Ha Giang", region: "North", temp: 23, weather: "Crisp Karst Mountain", icon: "⛰️", desc: "Far North Highlands • Dong Van", outsideVerdict: "Ma Pi Leng pass motor loop & Nho Que river trekking fantastic", insideVerdict: "H'mong ethnic stone house homestays and buckwheat wine", score: 9.5 },
+            { name: "Ha Nam", region: "North", temp: 28, weather: "Mild & Clear", icon: "🌤️", desc: "Red River Delta", outsideVerdict: "Tam Chuc pagoda complex scenic electric cart & boat tour", insideVerdict: "Indoor temple shrines and cultural vegetarian halls", score: 8.6 },
+            { name: "Ha Tinh", region: "North", temp: 28, weather: "Coastal Breeze", icon: "⛅", desc: "North Central Coast", outsideVerdict: "Thien Cam beach strolls and countryside heritage visits", insideVerdict: "Enjoy Cu Do candy tea houses and local coastal diners", score: 8.3 },
+            { name: "Hau Giang", region: "South", temp: 31, weather: "Gentle Southern Breeze", icon: "🌾", desc: "Heart of Western Delta", outsideVerdict: "Lung Ngoc Hoang nature reserve boat exploration", insideVerdict: "Indoor fruit processing & sweet soup tasting stalls", score: 8.2 },
+            { name: "Hoa Binh", region: "North", temp: 26, weather: "Fresh Valley Wind", icon: "🏞️", desc: "Northwest Valley Region", outsideVerdict: "Mai Chau cycling between emerald rice fields", insideVerdict: "Traditional Thai stilt house relaxation with hilltribe crafts", score: 9.1 },
+            { name: "Hung Yen", region: "North", temp: 28, weather: "Partly Cloudy", icon: "⛅", desc: "Red River Delta", outsideVerdict: "Pho Hien heritage walking tours and lotus pond strolls", insideVerdict: "Longan tea and local delicacy dining spaces", score: 8.6 },
+            { name: "Khanh Hoa", region: "Central", temp: 29, weather: "Sunny Coastal Turquoise", icon: "🏖️", desc: "South Central Coast • Nha Trang", outsideVerdict: "Island hopping, Hon Mun snorkeling and coastline promenade", insideVerdict: "Mud bath spas and indoor seafood dining", score: 9.3 },
+            { name: "Kien Giang", region: "South", temp: 30, weather: "Tropical Island Breeze", icon: "🏝️", desc: "Phu Quoc & Gulf of Thailand", outsideVerdict: "Sao Beach white sand relaxing and sunset cable car trips", insideVerdict: "Pearl showrooms, pepper farm indoor stores and night market", score: 9.2 },
+            { name: "Kon Tum", region: "Central", temp: 26, weather: "Pleasant Highland", icon: "⛪", desc: "Northern Central Highlands", outsideVerdict: "Kon Klor suspension bridge walks and communal Rong houses", insideVerdict: "Historic wooden church sanctuary visits", score: 8.8 },
+            { name: "Lai Chau", region: "North", temp: 23, weather: "Cool Ridge Clouds", icon: "🏔️", desc: "Northwest High Mountain", outsideVerdict: "O Quy Ho glass bridge and mountain pass photography", insideVerdict: "Warm tea spots overlooking alpine cloud sea", score: 9.2 },
+            { name: "Lam Dong", region: "Central", temp: 21, weather: "Cool Pine Highlands", icon: "🌸", desc: "Da Lat • Highland City of Eternal Spring", outsideVerdict: "Tuyen Lam lake walks, flower gardens and outdoor coffee farms", insideVerdict: "Charming vintage cafes with warm fireplace & baked treats", score: 9.6 },
+            { name: "Lang Son", region: "North", temp: 25, weather: "Mild Mountain Air", icon: "🌤️", desc: "Northeast Border Province", outsideVerdict: "Tam Thanh grotto and Mau Son mountain ridge walks", insideVerdict: "Ky Lua night market indoor stalls and roasted duck halls", score: 8.7 },
+            { name: "Lao Cai", region: "North", temp: 20, weather: "Misty Mountain Spring", icon: "🌁", desc: "Sa Pa & Fansipan Peak", outsideVerdict: "Muong Hoa valley trekking and terraced field photography", insideVerdict: "Herbal Red Dao wooden bath spas and fondue cafes", score: 9.4 },
+            { name: "Long An", region: "South", temp: 32, weather: "Warm & Sunny", icon: "☀️", desc: "Mekong Delta Gateway", outsideVerdict: "Tan Lap floating village cajeput forest boardwalks", insideVerdict: "Indoor dining with Western delta delicacies", score: 8.1 },
+            { name: "Nam Dinh", region: "North", temp: 27, weather: "Coastal Delta Breeze", icon: "⛅", desc: "Red River Delta Coastal", outsideVerdict: "Xuan Thuy national park birdwatching and Gothic church tours", insideVerdict: "Traditional beef noodle soup indoor heritage shops", score: 8.5 },
+            { name: "Nghe An", region: "North", temp: 28, weather: "Warm Coast & Plains", icon: "🌤️", desc: "North Central Coast • Vinh", outsideVerdict: "Cua Lo beach promenade and Sen village historic walks", insideVerdict: "Eel soup specialty restaurants and quiet cafes", score: 8.4 },
+            { name: "Ninh Binh", region: "North", temp: 27, weather: "Scenic Karst Sunshine", icon: "🛶", desc: "Trang An & Tam Coc Landscape", outsideVerdict: "Trang An rowboat tours and Hang Mua viewpoint climb", insideVerdict: "Bich Dong cave temples and mountain goat dining halls", score: 9.3 },
+            { name: "Ninh Thuan", region: "Central", temp: 31, weather: "Sunny Vineyard Breeze", icon: "🍇", desc: "South Central Coast • Phan Rang", outsideVerdict: "Vinh Hy bay boat tour and pristine Rai cave coastal rocks", insideVerdict: "Ba Moi grape farm tasting and Po Klong Garai indoor gallery", score: 8.6 },
+            { name: "Phu Tho", region: "North", temp: 27, weather: "Mild & Clear", icon: "🌤️", desc: "Ancestral Land • Red River", outsideVerdict: "Hung Kings Temple hill outdoor hike under green canopy", insideVerdict: "Tea factory museums and cultural exhibition halls", score: 8.6 },
+            { name: "Phu Yen", region: "Central", temp: 29, weather: "Coastal Breeze", icon: "🌊", desc: "Land of Yellow Flowers & Green Grass", outsideVerdict: "Ganh Da Dia basalt columns and Dai Lanh lighthouse sunrise", insideVerdict: "Ocean tuna eye specialty dining halls", score: 9.1 },
+            { name: "Quang Binh", region: "Central", temp: 28, weather: "Fresh Karst Air", icon: "🪨", desc: "Kingdom of Caves • Phong Nha", outsideVerdict: "Paradise Cave exploration and Chay River zip-line outdoors", insideVerdict: "Phong Nha town riverside cafes & spelunking briefings", score: 9.2 },
+            { name: "Quang Nam", region: "Central", temp: 29, weather: "Lantern Glow Breeze", icon: "🏮", desc: "Hoi An Ancient Town", outsideVerdict: "Hoi An ancient streets by bicycle & An Bang beach swim", insideVerdict: "Lantern-lit indoor tea houses, tailor workshops & cooking classes", score: 9.4 },
+            { name: "Quang Ngai", region: "Central", temp: 29, weather: "Warm Maritime", icon: "🌤️", desc: "Central Coastal • Ly Son Island", outsideVerdict: "Ly Son volcanic island scooter ride and garlic field walks", insideVerdict: "Island homestay seafood lunches during bright midday", score: 8.8 },
+            { name: "Quang Ninh", region: "North", temp: 26, weather: "Emerald Bay Breeze", icon: "⛵", desc: "Ha Long Bay & Bai Tu Long", outsideVerdict: "Ha Long bay cruise deck views, kayaking & Ti Top island", insideVerdict: "Quang Ninh museum architecture and indoor pearl exhibits", score: 9.3 },
+            { name: "Quang Tri", region: "Central", temp: 28, weather: "Warm Breeze", icon: "🌤️", desc: "Historic Central Region", outsideVerdict: "Historical DMZ landmarks and Cua Tung beach walks", insideVerdict: "Vinh Moc tunnels exploration under cool sheltered earth", score: 8.5 },
+            { name: "Soc Trang", region: "South", temp: 31, weather: "Warm Delta Sun", icon: "🛕", desc: "Mekong Khmer Cultural Center", outsideVerdict: "Bat Pagoda and Chen Kieu Pagoda outdoor compound tours", insideVerdict: "Pia cake bakeries and tea tasting indoor venues", score: 8.4 },
+            { name: "Son La", region: "North", temp: 24, weather: "Highland Mist & Sun", icon: "🍵", desc: "Moc Chau Plateau", outsideVerdict: "Heart-shaped green tea hills and Dai Yem waterfall walks", insideVerdict: "Moc Chau dairy farm indoor milk tasting and cafes", score: 9.2 },
+            { name: "Tay Ninh", region: "South", temp: 32, weather: "Bright & Sunny", icon: "⛰️", desc: "Southeast • Ba Den Mountain", outsideVerdict: "Ba Den mountain cable car and summit botanical gardens", insideVerdict: "Cao Dai Holy See temple grand interior midday prayer ceremony", score: 8.7 },
+            { name: "Thai Binh", region: "North", temp: 28, weather: "Coastal Paddy Breeze", icon: "🌾", desc: "Red River Delta Coastal", outsideVerdict: "Keo Pagoda historic wooden courtyard exploration", insideVerdict: "Silver craft village workshops and cozy indoor eateries", score: 8.4 },
+            { name: "Thai Nguyen", region: "North", temp: 27, weather: "Green Tea Breeze", icon: "🍃", desc: "Vietnam Tea Capital", outsideVerdict: "Tan Cuong tea valley cycling and Nui Coc lake boating", insideVerdict: "Museum of Vietnam Ethnic Cultures galleries", score: 8.8 },
+            { name: "Thanh Hoa", region: "North", temp: 28, weather: "Coastal & Plains", icon: "🏖️", desc: "North Central • Sam Son Beach", outsideVerdict: "Sam Son beach boardwalk and Pu Luong nature reserve walks", insideVerdict: "Citadel of Ho Dynasty stone museum interior", score: 8.6 },
+            { name: "Thua Thien Hue", region: "Central", temp: 28, weather: "Poetic & Mild", icon: "🏯", desc: "Imperial Citadel of Hue", outsideVerdict: "Imperial City palace courtyards & Perfume River sunset cruise", insideVerdict: "Royal cuisine indoor banquets and royal tea houses", score: 9.3 },
+            { name: "Tien Giang", region: "South", temp: 31, weather: "Warm Orchard Sun", icon: "🥭", desc: "My Tho & Thoi Son Islet", outsideVerdict: "Sampan boat rides through nipa palm canals", insideVerdict: "Honey bee farm tasting sheds and folk music performances", score: 8.4 },
+            { name: "Tra Vinh", region: "South", temp: 30, weather: "Coastal Delta Breeze", icon: "🌳", desc: "Ancient Tree City • Delta", outsideVerdict: "Ba Om pond ancient tree strolls and Khmer pagoda walking", insideVerdict: "Khmer cultural museum indoor exhibitions", score: 8.5 },
+            { name: "Tuyen Quang", region: "North", temp: 26, weather: "Mild Mountain Air", icon: "🌲", desc: "Northeast Mid-Highlands", outsideVerdict: "Na Hang lake outdoor boating past 99 mountains", insideVerdict: "Mineral hot springs indoor soaking baths", score: 8.9 },
+            { name: "Vinh Long", region: "South", temp: 31, weather: "Fruit Garden Sun", icon: "🍊", desc: "Heart of Mekong Islands", outsideVerdict: "An Binh island cycling between rambutan and mango trees", insideVerdict: "Traditional pottery kiln brickyard workshops", score: 8.5 },
+            { name: "Vinh Phuc", region: "North", temp: 26, weather: "Pleasant Hill Breeze", icon: "🌁", desc: "Tam Dao Hill Station", outsideVerdict: "Tam Dao stone church square and Silver Waterfall walks", insideVerdict: "Cozy hillside misty cafes with ginger honey tea", score: 9.1 },
+            { name: "Yen Bai", region: "North", temp: 24, weather: "Fresh Alpine Valley", icon: "🌾", desc: "Mu Cang Chai Terraces", outsideVerdict: "Mu Cang Chai world-famous golden terrace photography", insideVerdict: "Thac Ba lake stilt house fish feasts and tea lounges", score: 9.4 }
+        ];
+
+        /* Active State */
+        let currentProvince = VIETNAM_PROVINCES_DATA[0]; // Default: Ha Noi
+        let currentRegionFilter = 'all';
+
+        /* Initialization */
+        window.addEventListener('DOMContentLoaded', () => {
+            renderProvinceList();
+            updateDashboard(currentProvince);
+            renderHourlyTimeline();
+            renderForecastStrip();
+            startLiveClock();
+        });
+
+        /* 1. Live ICT Vietnam Clock */
+        function startLiveClock() {
+            function tick() {
+                const now = new Date();
+                // Format to Vietnam Time (UTC+7)
+                const options = { timeZone: 'Asia/Ho_Chi_Minh', hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' };
+                const timeString = new Intl.DateTimeFormat('en-GB', options).format(now);
+                const clockEl = document.getElementById('vnLiveClock');
+                if (clockEl) clockEl.textContent = timeString;
+            }
+            tick();
+            setInterval(tick, 1000);
+        }
+
+        /* 2. Province List Rendering with Regional Filter & Search */
+        function renderProvinceList() {
+            const container = document.getElementById('provinceListContainer');
+            const searchVal = (document.getElementById('sidebarSearch').value || '').toLowerCase();
+            
+            container.innerHTML = '';
+
+            const filtered = VIETNAM_PROVINCES_DATA.filter(p => {
+                const matchesSearch = p.name.toLowerCase().includes(searchVal);
+                const matchesRegion = (currentRegionFilter === 'all') || (p.region === currentRegionFilter);
+                return matchesSearch && matchesRegion;
+            });
+
+            document.getElementById('provinceCountBadge').textContent = `${filtered.length} Cities`;
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <li class="py-8 text-center text-slate-400 text-xs">
+                        <span class="material-symbols-outlined text-2xl text-slate-300 block mb-1">travel_explore</span>
+                        No Vietnam province matches "${searchVal}"
+                    </li>
+                `;
+                return;
+            }
+
+            filtered.forEach(p => {
+                const isSelected = p.name === currentProvince.name;
+                const li = document.createElement('li');
+                li.className = `p-2.5 rounded-xl cursor-pointer transition flex items-center justify-between group ${
+                    isSelected 
+                        ? 'bg-sky-50 border border-sky-300 shadow-sm text-sky-950 font-semibold' 
+                        : 'hover:bg-slate-50 text-slate-700 border border-transparent'
+                }`;
+
+                li.onclick = () => {
+                    currentProvince = p;
+                    renderProvinceList();
+                    updateDashboard(p);
+                };
+
+                li.innerHTML = `
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="text-lg flex-shrink-0">${p.icon}</span>
+                        <div class="truncate">
+                            <div class="text-xs font-bold leading-tight group-hover:text-sky-600 transition-colors ${isSelected ? 'text-sky-700' : 'text-slate-800'}">
+                                ${p.name}
+                            </div>
+                            <span class="text-[10px] text-slate-400 font-medium">${p.region} VN</span>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 flex-shrink-0">
+                        <span class="text-xs font-mono font-bold px-2 py-0.5 rounded-md ${
+                            p.temp >= 30 ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-700'
+                        }">
+                            ${p.temp}°C
+                        </span>
+                        <span class="material-symbols-outlined text-[16px] text-slate-300 group-hover:text-sky-500 transition-transform group-hover:translate-x-0.5">
+                            chevron_right
+                        </span>
+                    </div>
+                `;
+
+                container.appendChild(li);
+            });
+        }
+
+        /* 3. Update Entire Dashboard UI when Province Changes */
+        function updateDashboard(province) {
+            // Main Hero Card
+            document.getElementById('heroCityName').innerHTML = `
+                ${province.name}, Vietnam 
+                <span class="text-xs font-normal px-2.5 py-0.5 rounded-full bg-white/20 text-white border border-white/20">Active</span>
+            `;
+            document.getElementById('heroRegionTag').textContent = `${province.region} Vietnam • ${province.desc.split('•')[1] || province.desc}`;
+            document.getElementById('heroWeatherEmoji').textContent = province.icon;
+            document.getElementById('heroTempDegree').textContent = province.temp;
+            document.getElementById('heroConditionDesc').textContent = province.weather;
+            document.getElementById('heroTempRange').textContent = `H: ${province.temp + 3}° • L: ${province.temp - 4}°`;
+
+            // Outside & Inside Decision Helper
+            document.getElementById('outsideDetails').textContent = province.outsideVerdict;
+            document.getElementById('insideDetails').textContent = province.insideVerdict;
+            document.getElementById('outsideScoreBadge').textContent = `${province.score} / 10 Score`;
+            
+            const mainPill = document.getElementById('decisionMainPill');
+            if (province.temp > 33 || province.score < 8.0) {
+                mainPill.className = "px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-amber-500 text-white shadow-sm flex items-center gap-1.5";
+                mainPill.innerHTML = `<span class="material-symbols-outlined text-[14px]">warning</span> Inside Sheltered Advised Midday`;
+            } else {
+                mainPill.className = "px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-emerald-500 text-white shadow-sm flex items-center gap-1.5";
+                mainPill.innerHTML = `<span class="material-symbols-outlined text-[14px]">check_circle</span> Outside Favorable Now`;
+            }
+
+            // 9 Meteorological Metrics Dynamic Recalculation
+            const feelsLike = province.temp + (province.temp > 28 ? 2 : 1);
+            document.getElementById('metricFeelsLike').textContent = `${feelsLike}°C`;
+            document.getElementById('metricFeelsDiff').textContent = feelsLike > province.temp ? `+${feelsLike - province.temp}°C higher` : "Equal to air temp";
+            document.getElementById('metricHighLow').textContent = `${province.temp + 3}° / ${province.temp - 4}°`;
+
+            // Pseudo-random deterministic metrics based on city name length
+            const hash = province.name.length;
+            const humidity = 58 + (hash * 3) % 28;
+            document.getElementById('metricHumidity').textContent = `${humidity}%`;
+            document.getElementById('barHumidity').style.width = `${humidity}%`;
+            document.getElementById('metricHumidityStatus').textContent = humidity > 75 ? "High Tropical Moisture" : "Pleasant Comfort";
+
+            const wind = (2.2 + (hash % 4) * 0.7).toFixed(1);
+            document.getElementById('metricWindSpeed').textContent = `${wind} m/s`;
+            document.getElementById('metricWindKmh').textContent = `~${Math.round(wind * 3.6)} km/h`;
+
+            const pressure = 1010 + (hash % 6);
+            document.getElementById('metricPressure').textContent = `${pressure} hPa`;
+
+            const clouds = 20 + (hash * 9) % 65;
+            document.getElementById('metricClouds').textContent = `${clouds}%`;
+            document.getElementById('barClouds').style.width = `${clouds}%`;
+
+            const rainChance = clouds > 50 ? (clouds > 70 ? 45 : 20) : 5;
+            const uvIndex = clouds < 40 ? (province.temp > 30 ? 8 : 6) : 4;
+            document.getElementById('metricRainUv').textContent = `${rainChance}% / UV ${uvIndex}`;
+
+            // AQI adjustment
+            const aqi = 42 + (hash * 7) % 55;
+            document.getElementById('aqiValue').textContent = aqi;
+            const aqiBadge = document.getElementById('aqiBadge');
+            const aqiVerdict = document.getElementById('aqiVerdict');
+            if (aqi <= 50) {
+                aqiBadge.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200";
+                aqiBadge.textContent = `Good • ${aqi}`;
+                aqiVerdict.textContent = "Clean Air across Province";
+            } else {
+                aqiBadge.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200";
+                aqiBadge.textContent = `Moderate • ${aqi}`;
+                aqiVerdict.textContent = "Acceptable Air Quality";
+            }
+
+            document.getElementById('forecastRegionSub').textContent = `${province.name} 5-Day Outlook`;
+        }
+
+        /* 4. 24-Hour Timeline Rendering */
+        function renderHourlyTimeline() {
+            const container = document.getElementById('hourlyTimeline');
+            container.innerHTML = '';
+            const hours = [
+                { time: "06:00", temp: 23, icon: "🌅", pop: "5%" },
+                { time: "08:00", temp: 25, icon: "☀️", pop: "5%" },
+                { time: "10:00", temp: 27, icon: "🌤️", pop: "10%" },
+                { time: "12:00", temp: 30, icon: "☀️", pop: "15%" },
+                { time: "14:00", temp: 31, icon: "⛅", pop: "20%" },
+                { time: "16:00", temp: 29, icon: "🌤️", pop: "15%" },
+                { time: "18:00", temp: 27, icon: "🌇", pop: "10%" },
+                { time: "20:00", temp: 25, icon: "🌙", pop: "5%" },
+                { time: "22:00", temp: 24, icon: "✨", pop: "5%" },
+                { time: "00:00", temp: 23, icon: "🌌", pop: "0%" }
+            ];
+
+            hours.forEach((h, index) => {
+                const isNow = index === 2; // highlight current time frame
+                const chip = document.createElement('div');
+                chip.className = `flex-shrink-0 flex flex-col items-center justify-between p-2.5 rounded-xl border min-w-[76px] transition ${
+                    isNow 
+                        ? 'bg-sky-50 border-sky-400 shadow-sm ring-1 ring-sky-300' 
+                        : 'bg-slate-50/70 border-slate-200/80 hover:bg-slate-100/60'
+                }`;
+
+                chip.innerHTML = `
+                    <span class="text-[10px] font-bold ${isNow ? 'text-sky-700' : 'text-slate-500'}">
+                        ${isNow ? 'Now' : h.time}
+                    </span>
+                    <span class="text-xl my-1">${h.icon}</span>
+                    <span class="text-xs font-black text-slate-800">${h.temp}°C</span>
+                    <span class="text-[10px] font-medium text-sky-600 mt-1 flex items-center gap-0.5">
+                        <span class="material-symbols-outlined text-[10px]">water_drop</span>${h.pop}
+                    </span>
+                `;
+                container.appendChild(chip);
+            });
+        }
+
+        /* 5. 5-Day Vietnam Forecast Strip */
+        function renderForecastStrip() {
+            const container = document.getElementById('forecastStrip');
+            container.innerHTML = '';
+            const days = [
+                { day: "Mon", date: "Oct 19", icon: "⛅", hi: 30, lo: 23, desc: "Partly Cloudy" },
+                { day: "Tue", date: "Oct 20", icon: "☀️", hi: 31, lo: 24, desc: "Sunny & Bright" },
+                { day: "Wed", date: "Oct 21", icon: "🌦️", hi: 28, lo: 23, desc: "Light Shower" },
+                { day: "Thu", date: "Oct 22", icon: "🌤️", hi: 29, lo: 22, desc: "Fresh Breeze" },
+                { day: "Fri", date: "Oct 23", icon: "☀️", hi: 32, lo: 24, desc: "Clear Warm" }
+            ];
+
+            days.forEach((d, i) => {
+                const box = document.createElement('div');
+                box.className = `p-2.5 rounded-xl border text-center transition flex flex-col items-center justify-between ${
+                    i === 0 ? 'bg-sky-50/60 border-sky-300' : 'bg-slate-50/80 border-slate-200/90 hover:bg-slate-100'
+                }`;
+                box.innerHTML = `
+                    <span class="text-xs font-bold text-slate-800">${d.day}</span>
+                    <span class="text-[10px] text-slate-400">${d.date}</span>
+                    <span class="text-2xl my-1">${d.icon}</span>
+                    <div class="text-xs font-bold text-slate-800">
+                        ${d.hi}° <span class="text-[10px] font-normal text-slate-400">/ ${d.lo}°</span>
+                    </div>
+                    <span class="text-[9px] font-medium text-slate-500 mt-1 truncate max-w-full">${d.desc}</span>
+                `;
+                container.appendChild(box);
+            });
+        }
+
+        /* 6. Filter and Search Handlers */
+        function setRegionFilter(region) {
+            currentRegionFilter = region;
+            document.querySelectorAll('.region-chip').forEach(btn => {
+                btn.className = "region-chip flex-1 py-1 px-2 text-[11px] font-semibold rounded-lg bg-slate-200/80 text-slate-600 hover:bg-slate-200 text-center transition";
+            });
+            const activeBtn = document.getElementById(`rf-${region}`);
+            if (activeBtn) {
+                activeBtn.className = "region-chip active flex-1 py-1 px-2 text-[11px] font-semibold rounded-lg bg-sky-600 text-white text-center transition shadow-sm";
+            }
+            renderProvinceList();
+        }
+
+        function filterProvinces() {
+            const val = document.getElementById('sidebarSearch').value;
+            const clearBtn = document.getElementById('clearSearchBtn');
+            if (val.length > 0) {
+                clearBtn.classList.remove('hidden');
+            } else {
+                clearBtn.classList.add('hidden');
+            }
+            renderProvinceList();
+        }
+
+        function clearSearch() {
+            document.getElementById('sidebarSearch').value = '';
+            document.getElementById('clearSearchBtn').classList.add('hidden');
+            renderProvinceList();
+        }
+
+        function onGlobalSearch(query) {
+            if (!query) return;
+            const match = VIETNAM_PROVINCES_DATA.find(p => p.name.toLowerCase().includes(query.toLowerCase()));
+            if (match) {
+                currentProvince = match;
+                updateDashboard(match);
+                renderProvinceList();
+            }
+        }
+
+        function handleNavClick(tab) {
+            const navBtnHome = document.getElementById('navBtnHome');
+            const navBtnDash = document.getElementById('navBtnDash');
+            if (tab === 'home') {
+                navBtnHome.className = "px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-sky-600/30 text-sky-300 border border-sky-500/40 shadow-sm flex items-center gap-1.5 transition";
+                navBtnDash.className = "px-3.5 py-1.5 text-xs font-semibold rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 transition";
+            } else {
+                navBtnDash.className = "px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-sky-600/30 text-sky-300 border border-sky-500/40 shadow-sm flex items-center gap-1.5 transition";
+                navBtnHome.className = "px-3.5 py-1.5 text-xs font-semibold rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 transition";
+            }
+        }
+    </script>
+</body></html>

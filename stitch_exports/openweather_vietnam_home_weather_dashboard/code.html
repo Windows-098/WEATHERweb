@@ -1,0 +1,1773 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>OpenWeather Vietnam - Outside or Inside Decision &amp; Weather Dashboard</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<style>
+        /* CSS Reset & General Base Styles */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --primary: #0284c7;
+            --primary-dark: #0369a1;
+            --primary-light: #e0f2fe;
+            --navy-dark: #0f172a;
+            --navy-slate: #1e293b;
+            --text-muted: #64748b;
+            --bg-light: #f1f5f9;
+            --border-color: #cbd5e1;
+            --white: #ffffff;
+            --success: #10b981;
+            --warning: #f59e0b;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+            background-color: var(--bg-light);
+            color: var(--navy-slate);
+            line-height: 1.5;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* 1. TOP NAVIGATION BAR */
+        .top-navbar {
+            background-color: var(--navy-dark);
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 32px;
+            height: 68px;
+            border-bottom: 3px solid var(--primary);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.15);
+        }
+
+        .nav-brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-decoration: none;
+            color: #ffffff;
+            cursor: pointer;
+        }
+
+        .nav-brand-logo {
+            background: linear-gradient(135deg, #0284c7, #38bdf8);
+            color: #ffffff;
+            font-weight: 800;
+            font-size: 1.15rem;
+            padding: 6px 10px;
+            border-radius: 8px;
+            letter-spacing: -0.5px;
+            box-shadow: 0 2px 6px rgba(2, 132, 199, 0.4);
+        }
+
+        .nav-brand-title {
+            font-size: 1.15rem;
+            font-weight: 700;
+            letter-spacing: -0.3px;
+        }
+
+        .nav-brand-tag {
+            font-size: 0.75rem;
+            background: rgba(255, 255, 255, 0.15);
+            padding: 2px 8px;
+            border-radius: 9999px;
+            color: #93c5fd;
+            font-weight: 500;
+        }
+
+        .nav-links {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            list-style: none;
+        }
+
+        .nav-links a {
+            color: #cbd5e1;
+            text-decoration: none;
+            font-size: 0.92rem;
+            font-weight: 600;
+            padding: 8px 14px;
+            border-radius: 6px;
+            transition: all 0.2s ease;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .nav-links a:hover {
+            color: #ffffff;
+            background-color: rgba(255, 255, 255, 0.08);
+        }
+
+        .nav-links a.active {
+            color: #ffffff;
+            background-color: rgba(2, 132, 199, 0.25);
+        }
+
+        .nav-links .btn-auth {
+            background-color: var(--primary);
+            color: #ffffff;
+            padding: 8px 18px;
+            border-radius: 6px;
+            font-weight: 600;
+            border: 1px solid rgba(255,255,255,0.1);
+            transition: all 0.2s ease;
+        }
+
+        .nav-links .btn-auth:hover {
+            background-color: var(--primary-dark);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(2, 132, 199, 0.35);
+        }
+
+        .user-profile-badge {
+            display: none;
+            align-items: center;
+            gap: 10px;
+            padding: 4px 12px 4px 6px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 30px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+
+        .user-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: #0284c7;
+            color: white;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.85rem;
+        }
+
+        .user-info {
+            font-size: 0.85rem;
+            color: #e2e8f0;
+            line-height: 1.2;
+        }
+
+        .btn-logout {
+            background: transparent;
+            border: none;
+            color: #f87171;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            padding: 2px 6px;
+            border-radius: 4px;
+            transition: background 0.15s;
+        }
+
+        .btn-logout:hover {
+            background: rgba(239, 68, 68, 0.15);
+        }
+
+        /* VIEW CONTAINERS */
+        .page-view {
+            display: none;
+            flex: 1;
+        }
+
+        .page-view.active {
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* =========================================
+           HOME PAGE VIEW (OUTSIDE VS INSIDE)
+           ========================================= */
+        .home-container {
+            max-width: 1240px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 40px 24px 60px;
+            display: flex;
+            flex-direction: column;
+            gap: 48px;
+        }
+
+        .home-hero {
+            background: linear-gradient(135deg, #0b192e 0%, #034b75 55%, #0284c7 100%);
+            border-radius: 20px;
+            padding: 56px 48px;
+            color: #ffffff;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 16px 36px -8px rgba(2, 132, 199, 0.25);
+            display: grid;
+            grid-template-columns: 1.2fr 0.8fr;
+            gap: 36px;
+            align-items: center;
+        }
+
+        .home-hero::before {
+            content: '';
+            position: absolute;
+            top: -60px;
+            right: -60px;
+            width: 320px;
+            height: 320px;
+            background: radial-gradient(circle, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0) 70%);
+            border-radius: 50%;
+            pointer-events: none;
+        }
+
+        .hero-badge-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255, 255, 255, 0.15);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            padding: 6px 14px;
+            border-radius: 9999px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #bae6fd;
+            margin-bottom: 20px;
+            backdrop-filter: blur(4px);
+        }
+
+        .home-title {
+            font-size: 2.75rem;
+            font-weight: 800;
+            line-height: 1.15;
+            letter-spacing: -0.8px;
+            margin-bottom: 18px;
+        }
+
+        .home-title span {
+            color: #38bdf8;
+            background: linear-gradient(to right, #38bdf8, #7dd3fc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .home-slogan-highlight {
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: #e0f2fe;
+            margin-bottom: 16px;
+            line-height: 1.4;
+            border-left: 4px solid #38bdf8;
+            padding-left: 14px;
+        }
+
+        .home-desc {
+            font-size: 1.05rem;
+            color: #cbd5e1;
+            line-height: 1.6;
+            margin-bottom: 32px;
+            max-width: 580px;
+        }
+
+        .home-cta-group {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .btn-primary-hero {
+            background: #ffffff;
+            color: #0369a1;
+            padding: 14px 28px;
+            font-size: 1rem;
+            font-weight: 700;
+            border-radius: 10px;
+            text-decoration: none;
+            border: none;
+            cursor: pointer;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary-hero:hover {
+            background: #f0f9ff;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+        }
+
+        .btn-secondary-hero {
+            background: rgba(255, 255, 255, 0.12);
+            color: #ffffff;
+            padding: 14px 24px;
+            font-size: 1rem;
+            font-weight: 600;
+            border-radius: 10px;
+            text-decoration: none;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-secondary-hero:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        /* Decision Visual Card in Hero */
+        .decision-showcase-card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 12px 30px rgba(0,0,0,0.25);
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        .showcase-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255,255,255,0.15);
+            padding-bottom: 12px;
+        }
+
+        .showcase-city {
+            font-size: 1.15rem;
+            font-weight: 700;
+        }
+
+        .showcase-pill {
+            background: #10b981;
+            color: white;
+            font-size: 0.75rem;
+            font-weight: 700;
+            padding: 4px 10px;
+            border-radius: 20px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .decision-cards-split {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .decision-box {
+            background: rgba(15, 23, 42, 0.45);
+            border-radius: 10px;
+            padding: 14px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .decision-box.outside {
+            border-top: 3px solid #10b981;
+        }
+
+        .decision-box.inside {
+            border-top: 3px solid #f59e0b;
+        }
+
+        .decision-box-title {
+            font-size: 0.8rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .decision-box.outside .decision-box-title {
+            color: #6ee7b7;
+        }
+
+        .decision-box.inside .decision-box-title {
+            color: #fcd34d;
+        }
+
+        .decision-verdict {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: #ffffff;
+            margin-bottom: 4px;
+        }
+
+        .decision-detail {
+            font-size: 0.78rem;
+            color: #cbd5e1;
+            line-height: 1.35;
+        }
+
+        .auth-gate-banner {
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            padding: 24px 32px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.04);
+            gap: 20px;
+        }
+
+        .gate-info h3 {
+            font-size: 1.2rem;
+            color: #0f172a;
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .gate-info p {
+            color: #64748b;
+            font-size: 0.9rem;
+        }
+
+        /* 3 VALUE PILLARS */
+        .home-features-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 24px;
+        }
+
+        .feature-card {
+            background: #ffffff;
+            border-radius: 14px;
+            padding: 28px 24px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .feature-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 24px rgba(0,0,0,0.06);
+        }
+
+        .feature-icon-wrapper {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.4rem;
+            margin-bottom: 18px;
+        }
+
+        .icon-blue {
+            background: #e0f2fe;
+            color: #0284c7;
+        }
+
+        .icon-emerald {
+            background: #d1fae5;
+            color: #059669;
+        }
+
+        .icon-amber {
+            background: #fef3c7;
+            color: #d97706;
+        }
+
+        .feature-card h4 {
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: #0f172a;
+            margin-bottom: 8px;
+        }
+
+        .feature-card p {
+            font-size: 0.9rem;
+            color: #64748b;
+            line-height: 1.55;
+        }
+
+        /* =========================================
+           2. DASHBOARD VIEW (AUTHENTICATED ONLY)
+           ========================================= */
+        .dashboard-layout {
+            display: flex;
+            flex: 1;
+            max-width: 1380px;
+            width: 100%;
+            margin: 20px auto;
+            padding: 0 20px;
+            gap: 20px;
+            height: calc(100vh - 108px);
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        /* 2. LEFT SIDEBAR (VIETNAM CITIES) */
+        .sidebar {
+            width: 320px;
+            background-color: #ffffff;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            min-height: 0;
+            overflow: hidden;
+            flex-shrink: 0;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+        }
+
+        .sidebar-header {
+            background-color: #f8fafc;
+            padding: 16px 18px;
+            border-bottom: 1px solid #e2e8f0;
+            flex-shrink: 0;
+        }
+
+        .sidebar-header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .sidebar-header h2 {
+            font-size: 0.88rem;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: #475569;
+            font-weight: 700;
+        }
+
+        .count-badge {
+            background: #e2e8f0;
+            color: #475569;
+            font-size: 0.75rem;
+            font-weight: 700;
+            padding: 2px 7px;
+            border-radius: 9999px;
+        }
+
+        .search-box {
+            position: relative;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 9px 12px 9px 34px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-size: 0.85rem;
+            outline: none;
+            transition: all 0.15s;
+        }
+
+        .search-input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.2);
+        }
+
+        .search-icon-decor {
+            position: absolute;
+            left: 11px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #94a3b8;
+            font-size: 0.85rem;
+            pointer-events: none;
+        }
+
+        .province-list {
+            flex: 1;
+            height: 100%;
+            min-height: 0;
+            overflow-y: auto;
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .province-item {
+            padding: 12px 18px;
+            border-bottom: 1px solid #f1f5f9;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            transition: background-color 0.15s ease, border-color 0.15s ease;
+        }
+
+        .province-item:hover {
+            background-color: #f8fafc;
+        }
+
+        .province-item.active {
+            background-color: #e0f2fe;
+            border-left: 4px solid var(--primary);
+        }
+
+        .province-name {
+            font-size: 0.92rem;
+            font-weight: 600;
+            color: #334155;
+        }
+
+        .province-region {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .province-arrow {
+            color: #94a3b8;
+            font-size: 0.8rem;
+        }
+
+        /* 3. RIGHT MAIN PANEL */
+        .main-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            height: 100%;
+            min-height: 0;
+            overflow-y: auto;
+            padding-right: 6px;
+        }
+
+        /* Top decision advice bar in Dashboard */
+        .decision-advisor-bar {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 12px 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-shrink: 0;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.03);
+        }
+
+        .advisor-status {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .advisor-pill {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .advisor-pill.favorable {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .advisor-pill.cautious {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .advisor-text {
+            font-size: 0.88rem;
+            color: #334155;
+            font-weight: 500;
+        }
+
+        .hero-card {
+            background: linear-gradient(135deg, #0369a1 0%, #0284c7 100%);
+            color: #ffffff;
+            border-radius: 12px;
+            padding: 24px 28px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-shrink: 0;
+            box-shadow: 0 8px 20px -4px rgba(3, 105, 161, 0.35);
+        }
+
+        .hero-location h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        .hero-date {
+            font-size: 0.88rem;
+            color: #e0f2fe;
+            margin-top: 2px;
+        }
+
+        .hero-condition {
+            display: inline-block;
+            margin-top: 10px;
+            background-color: rgba(255, 255, 255, 0.2);
+            padding: 4px 12px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            text-transform: capitalize;
+            font-weight: 600;
+            backdrop-filter: blur(4px);
+        }
+
+        .hero-temp-block {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .hero-temp-block img {
+            width: 84px;
+            height: 84px;
+            filter: drop-shadow(0 4px 8px rgba(0,0,0,0.15));
+        }
+
+        .hero-temp-value {
+            font-size: 3.75rem;
+            font-weight: 800;
+            line-height: 1;
+            letter-spacing: -1px;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 14px;
+        }
+
+        .metric-card {
+            background-color: #ffffff;
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 16px 18px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+            transition: transform 0.15s, border-color 0.15s;
+        }
+
+        .metric-card:hover {
+            border-color: #94a3b8;
+            transform: translateY(-2px);
+        }
+
+        .metric-title {
+            font-size: 0.8rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .metric-value {
+            font-size: 1.45rem;
+            font-weight: 700;
+            color: var(--navy-dark);
+        }
+
+        .metric-sub {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        .status-msg {
+            display: none;
+            padding: 10px 14px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            flex-shrink: 0;
+        }
+
+        .status-msg.error {
+            background-color: #fef2f2;
+            border: 1px solid #fca5a5;
+            color: #991b1b;
+        }
+
+        .status-msg.loading {
+            background-color: #f0f9ff;
+            border: 1px solid #bae6fd;
+            color: var(--primary-dark);
+        }
+
+        /* =========================================
+           AUTHENTICATION MODAL (LOGIN & SIGNUP)
+           ========================================= */
+        .auth-modal-backdrop {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(15, 23, 42, 0.65);
+            backdrop-filter: blur(6px);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .auth-modal-backdrop.active {
+            display: flex;
+        }
+
+        .auth-card {
+            background: #ffffff;
+            border-radius: 18px;
+            width: 100%;
+            max-width: 440px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+            overflow: hidden;
+            animation: modalFadeIn 0.2s ease-out;
+            position: relative;
+        }
+
+        @keyframes modalFadeIn {
+            from {
+                opacity: 0;
+                transform: scale(0.96) translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+
+        .auth-close-btn {
+            position: absolute;
+            top: 18px;
+            right: 18px;
+            background: #f1f5f9;
+            border: none;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: #64748b;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.15s;
+        }
+
+        .auth-close-btn:hover {
+            background: #e2e8f0;
+            color: #0f172a;
+        }
+
+        .auth-header {
+            padding: 30px 30px 20px;
+            text-align: center;
+            border-bottom: 1px solid #f1f5f9;
+        }
+
+        .auth-header-logo {
+            display: inline-block;
+            background: #0284c7;
+            color: white;
+            font-weight: 800;
+            font-size: 1.1rem;
+            padding: 6px 12px;
+            border-radius: 8px;
+            margin-bottom: 12px;
+        }
+
+        .auth-header h3 {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: #0f172a;
+        }
+
+        .auth-header p {
+            font-size: 0.88rem;
+            color: #64748b;
+            margin-top: 4px;
+        }
+
+        /* Tabs */
+        .auth-tabs {
+            display: flex;
+            background: #f1f5f9;
+            padding: 4px;
+            border-radius: 10px;
+            margin: 20px 30px 10px;
+            gap: 4px;
+        }
+
+        .auth-tab {
+            flex: 1;
+            padding: 8px;
+            border: none;
+            background: transparent;
+            font-size: 0.88rem;
+            font-weight: 600;
+            color: #64748b;
+            cursor: pointer;
+            border-radius: 7px;
+            transition: all 0.15s;
+        }
+
+        .auth-tab.active {
+            background: #ffffff;
+            color: #0f172a;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+        }
+
+        .auth-body {
+            padding: 20px 30px 30px;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #334155;
+            margin-bottom: 6px;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 10px 14px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 0.92rem;
+            outline: none;
+            transition: all 0.15s;
+        }
+
+        .form-input:focus {
+            border-color: #0284c7;
+            box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.2);
+        }
+
+        .auth-hint {
+            font-size: 0.78rem;
+            color: #64748b;
+            margin-top: 4px;
+        }
+
+        .btn-submit-auth {
+            width: 100%;
+            background: #0284c7;
+            color: white;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-top: 8px;
+        }
+
+        .btn-submit-auth:hover {
+            background: #0369a1;
+            box-shadow: 0 4px 12px rgba(2, 132, 199, 0.35);
+        }
+
+        .demo-auth-divider {
+            display: flex;
+            align-items: center;
+            text-align: center;
+            margin: 18px 0;
+            color: #94a3b8;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .demo-auth-divider::before,
+        .demo-auth-divider::after {
+            content: '';
+            flex: 1;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .demo-auth-divider:not(:empty)::before {
+            margin-right: .75em;
+        }
+
+        .demo-auth-divider:not(:empty)::after {
+            margin-left: .75em;
+        }
+
+        .btn-quick-demo {
+            width: 100%;
+            background: #f8fafc;
+            color: #0369a1;
+            border: 1px solid #bae6fd;
+            padding: 10px;
+            border-radius: 8px;
+            font-size: 0.88rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .btn-quick-demo:hover {
+            background: #e0f2fe;
+            border-color: #0284c7;
+        }
+
+        /* Responsive Layouts */
+        @media (max-width: 960px) {
+            .home-hero {
+                grid-template-columns: 1fr;
+                padding: 36px 28px;
+            }
+            .home-features-grid {
+                grid-template-columns: 1fr;
+            }
+            .dashboard-layout {
+                flex-direction: column;
+                height: auto;
+                max-height: none;
+                overflow: visible;
+            }
+            .sidebar {
+                width: 100%;
+                height: 280px;
+                min-height: 280px;
+            }
+            .metrics-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 600px) {
+            .top-navbar {
+                padding: 0 16px;
+            }
+            .home-title {
+                font-size: 2rem;
+            }
+            .metrics-grid {
+                grid-template-columns: 1fr;
+            }
+            .hero-card {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 16px;
+            }
+            .hero-temp-value {
+                font-size: 3rem;
+            }
+            .decision-cards-split {
+                grid-template-columns: 1fr;
+            }
+            .auth-gate-banner {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+        }
+    </style>
+</head>
+<body>
+<!-- 1. TOP NAVIGATION BAR -->
+<header class="top-navbar">
+<div class="nav-brand" onclick="switchView('home')">
+<span class="nav-brand-logo">OW</span>
+<span class="nav-brand-title">OpenWeather Vietnam</span>
+<span class="nav-brand-tag">Outside &amp; Inside</span>
+</div>
+<nav>
+<ul class="nav-links">
+<li><a class="active" id="navHome" onclick="switchView('home')">Home</a></li>
+<li><a id="navDashboard" onclick="switchView('dashboard')">Weather Dashboard</a></li>
+<li id="authBtnContainer">
+<button class="btn-auth" onclick="openAuthModal('login')">Login / Signup</button>
+</li>
+<li class="user-profile-badge" id="userProfileContainer">
+<div class="user-avatar" id="avatarInitial">U</div>
+<div class="user-info">
+<strong id="loggedUsername">Explorer</strong>
+<div><button class="btn-logout" onclick="logoutUser()">Log out</button></div>
+</div>
+</li>
+</ul>
+</nav>
+</header>
+<!-- ========================================================
+         VIEW A: HOME PAGE (OUTSIDE VS INSIDE SLOGAN & FEATURES)
+         ======================================================== -->
+<div class="page-view active" id="homeView">
+<div class="home-container">
+<!-- Hero Section with official requested slogan -->
+<section class="home-hero">
+<div class="home-hero-content">
+<div class="hero-badge-pill">
+<span>🌤️</span> Smart Vietnam Weather Planner
+                    </div>
+<h1 class="home-title">
+                        Plan Every Adventure with <span>Confidence</span>
+</h1>
+<div class="home-slogan-highlight">
+                        "A quick way of deciding outside and inside"
+                    </div>
+<p class="home-desc">
+                        Whether you are heading out for street food in Hanoi, planning a beach run in Da Nang, or choosing between rooftop dining and cozy coffee in Ho Chi Minh City — OpenWeather Vietnam gives you real-time forecasts and instant outdoor/indoor recommendations across all 63 provinces.
+                    </p>
+<div class="home-cta-group">
+<button class="btn-primary-hero" onclick="handleDashboardAccess()">
+<span>Open Weather Dashboard</span>
+<span>→</span>
+</button>
+<button class="btn-secondary-hero" onclick="openAuthModal('signup')">
+                            Create Account
+                        </button>
+</div>
+</div>
+<!-- Live Decision Preview Card in Hero -->
+<div class="decision-showcase-card">
+<div class="showcase-header">
+<div>
+<div class="showcase-city">Today in Vietnam</div>
+<small style="color: #cbd5e1; font-size: 0.78rem;">Live decision helper</small>
+</div>
+<span class="showcase-pill" id="heroPreviewPill">Recommended</span>
+</div>
+<div class="decision-cards-split">
+<div class="decision-box outside">
+<div class="decision-box-title">
+<span>🏃</span> Outside
+                            </div>
+<div class="decision-verdict" id="heroPreviewOutside">Favorable Conditions</div>
+<div class="decision-detail" id="heroPreviewOutsideDetail">
+                                Moderate UV and pleasant breeze across northern &amp; coastal regions. Perfect for cycling and park walks.
+                            </div>
+</div>
+<div class="decision-box inside">
+<div class="decision-box-title">
+<span>☕</span> Inside
+                            </div>
+<div class="decision-verdict" id="heroPreviewInside">Afternoon Option</div>
+<div class="decision-detail" id="heroPreviewInsideDetail">
+                                Midday tropical sun peaks around 12:00 - 14:00. Great window for cafes, galleries, or indoor gyms.
+                            </div>
+</div>
+</div>
+<div style="font-size: 0.78rem; color: #bae6fd; text-align: center; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 10px;">
+                        🔒 Sign in required to browse all 63 Vietnam provinces &amp; detailed metrics
+                    </div>
+</div>
+</section>
+<!-- Authentication Gate Callout -->
+<section class="auth-gate-banner">
+<div class="gate-info">
+<h3><span>🔐</span> Required Login &amp; Signup to Access Full Dashboard</h3>
+<p>Unlock barometric pressure, wind vectors, UV index, cloud density, and sunrise/sunset timings for all 63 Vietnam provinces and municipalities.</p>
+</div>
+<div>
+<button class="btn-auth" onclick="openAuthModal('login')" style="padding: 12px 24px; font-size: 0.95rem; cursor: pointer;">
+                        Log In / Sign Up Now
+                    </button>
+</div>
+</section>
+<!-- 3 Core Feature Pillars -->
+<section class="home-features-grid">
+<div class="feature-card">
+<div class="feature-icon-wrapper icon-blue">
+                        📍
+                    </div>
+<h4>All 63 Provinces &amp; Cities</h4>
+<p>Complete coverage from Ha Giang in the far north to Ca Mau at the southern tip. Fast real-time search with single-click province switching.</p>
+</div>
+<div class="feature-card">
+<div class="feature-icon-wrapper icon-emerald">
+                        ☀️
+                    </div>
+<h4>Outside or Inside Precision</h4>
+<p>Instant clarity on whether current humidity, temperature, and cloud cover favor outdoor excursions or sheltered indoor activities.</p>
+</div>
+<div class="feature-card">
+<div class="feature-icon-wrapper icon-amber">
+                        📊
+                    </div>
+<h4>9 Deep Meteorological Metrics</h4>
+<p>Get Feels-Like temp, High/Low ranges, wind direction, atmospheric pressure, visibility range, and calculated UV &amp; precipitation risks.</p>
+</div>
+</section>
+</div>
+</div>
+<!-- ========================================================
+         VIEW B: DASHBOARD VIEW (PROTECTED DASHBOARD)
+         ======================================================== -->
+<div class="page-view" id="dashboardView">
+<div class="dashboard-layout">
+<!-- 2. LEFT SIDEBAR: VIETNAM PROVINCES & CITIES -->
+<aside class="sidebar">
+<div class="sidebar-header">
+<div class="sidebar-header-top">
+<h2>Provinces of Vietnam</h2>
+<span class="count-badge" id="provinceCountBadge">63 Total</span>
+</div>
+<div class="search-box">
+<span class="search-icon-decor">🔍</span>
+<input class="search-input" id="provinceSearch" placeholder="Search province or city..." type="text"/>
+</div>
+</div>
+<ul class="province-list" id="provinceList">
+<!-- Dynamically populated via JavaScript -->
+</ul>
+</aside>
+<!-- 3. RIGHT MAIN PANEL: WEATHER DETAILS -->
+<main class="main-panel">
+<div class="status-msg" id="statusMsg"></div>
+<!-- Decision Advisor Banner -->
+<div class="decision-advisor-bar">
+<div class="advisor-status">
+<span class="advisor-pill favorable" id="advisorPill">
+<span>✅</span> Outside Favorable
+                        </span>
+<span class="advisor-text" id="advisorSummary">
+                            Great weather conditions for outdoor activities and travel in this province.
+                        </span>
+</div>
+<button class="btn-auth" onclick="switchView('home')" style="padding: 6px 12px; font-size: 0.78rem; background: #f1f5f9; color: #0369a1; border-color: #cbd5e1;">
+                        Back to Home
+                    </button>
+</div>
+<!-- Main Weather Summary Card -->
+<section class="hero-card">
+<div class="hero-location">
+<h1 id="heroCity">Hanoi, VN</h1>
+<div class="hero-date" id="heroDate">Sunday, Oct 18, 2026</div>
+<div class="hero-condition" id="heroDesc">Scattered Clouds</div>
+</div>
+<div class="hero-temp-block">
+<img alt="Weather condition icon" id="heroIcon" src="https://www.gstatic.com/labs-code/stitch/stitch-placeholder-300x300.svg"/>
+<div class="hero-temp-value" id="heroTemp">28°C</div>
+</div>
+</section>
+<!-- 9 Detailed Weather Metric Cards -->
+<section class="metrics-grid">
+<!-- Card 1: Feels Like -->
+<div class="metric-card">
+<div class="metric-title">
+<span>Feels Like</span>
+<span>🌡️</span>
+</div>
+<div class="metric-value" id="valFeelsLike">30°C</div>
+<div class="metric-sub" id="subFeelsLike">Slightly warmer than air temp</div>
+</div>
+<!-- Card 2: Min / Max Temp -->
+<div class="metric-card">
+<div class="metric-title">
+<span>High / Low</span>
+<span>📈</span>
+</div>
+<div class="metric-value" id="valHighLow">31° / 24°</div>
+<div class="metric-sub">Daily temperature range</div>
+</div>
+<!-- Card 3: Humidity -->
+<div class="metric-card">
+<div class="metric-title">
+<span>Humidity</span>
+<span>💧</span>
+</div>
+<div class="metric-value" id="valHumidity">65%</div>
+<div class="metric-sub" id="subHumidity">Relative moisture level</div>
+</div>
+<!-- Card 4: Wind Speed & Direction -->
+<div class="metric-card">
+<div class="metric-title">
+<span>Wind</span>
+<span>💨</span>
+</div>
+<div class="metric-value" id="valWind">3.2 m/s</div>
+<div class="metric-sub" id="subWind">Direction: East (90°)</div>
+</div>
+<!-- Card 5: Pressure -->
+<div class="metric-card">
+<div class="metric-title">
+<span>Pressure</span>
+<span>⏱️</span>
+</div>
+<div class="metric-value" id="valPressure">1012 hPa</div>
+<div class="metric-sub">Barometric sea-level pressure</div>
+</div>
+<!-- Card 6: Visibility -->
+<div class="metric-card">
+<div class="metric-title">
+<span>Visibility</span>
+<span>👁️</span>
+</div>
+<div class="metric-value" id="valVisibility">10 km</div>
+<div class="metric-sub" id="subVisibility">Clear view distance</div>
+</div>
+<!-- Card 7: Cloud Coverage -->
+<div class="metric-card">
+<div class="metric-title">
+<span>Cloud Coverage</span>
+<span>☁️</span>
+</div>
+<div class="metric-value" id="valClouds">40%</div>
+<div class="metric-sub">Sky overcast ratio</div>
+</div>
+<!-- Card 8: Sunrise & Sunset -->
+<div class="metric-card">
+<div class="metric-title">
+<span>Sunrise / Sunset</span>
+<span>🌅</span>
+</div>
+<div class="metric-value" id="valSunTimes">05:54 / 17:32</div>
+<div class="metric-sub">Local daylight schedule</div>
+</div>
+<!-- Card 9: Rain Probability & UV -->
+<div class="metric-card">
+<div class="metric-title">
+<span>Precipitation / UV</span>
+<span>☂️</span>
+</div>
+<div class="metric-value" id="valUvRain">15% / Moderate</div>
+<div class="metric-sub">Precipitation risk &amp; UV index</div>
+</div>
+</section>
+</main>
+</div>
+</div>
+<!-- ========================================================
+         AUTHENTICATION MODAL DIALOG
+         ======================================================== -->
+<div class="auth-modal-backdrop" id="authModal">
+<div class="auth-card">
+<button class="auth-close-btn" onclick="closeAuthModal()">✕</button>
+<div class="auth-header">
+<span class="auth-header-logo">OW</span>
+<h3 id="authModalTitle">Welcome to OpenWeather</h3>
+<p id="authModalSubtitle">Sign in to unlock the Vietnam Weather Dashboard</p>
+</div>
+<div class="auth-tabs">
+<button class="auth-tab active" id="tabLogin" onclick="setAuthTab('login')">Log In</button>
+<button class="auth-tab" id="tabSignup" onclick="setAuthTab('signup')">Create Account</button>
+</div>
+<div class="auth-body">
+<form id="authForm" onsubmit="handleAuthSubmit(event)">
+<div class="form-group" id="groupFullName" style="display: none;">
+<label class="form-label">Full Name</label>
+<input class="form-input" id="inputName" placeholder="e.g. Nguyen Van A" type="text"/>
+</div>
+<div class="form-group">
+<label class="form-label">Email Address</label>
+<input class="form-input" id="inputEmail" placeholder="name@example.com" required="" type="email" value="user@vietnamweather.vn"/>
+</div>
+<div class="form-group">
+<label class="form-label">Password</label>
+<input class="form-input" id="inputPassword" placeholder="••••••••" required="" type="password" value="password123"/>
+<div class="auth-hint">Minimum 6 characters</div>
+</div>
+<button class="btn-submit-auth" id="btnAuthSubmit" type="submit">
+                        Sign In &amp; Access Dashboard
+                    </button>
+</form>
+<div class="demo-auth-divider">OR INSTANT DEMO</div>
+<button class="btn-quick-demo" onclick="demoLogin()">
+<span>⚡</span> 1-Click Demo Access
+                </button>
+</div>
+</div>
+</div>
+<script>
+        /*
+         * OPENWEATHER API CONFIGURATION
+         * Insert your OpenWeather API Key inside the blank string below if available.
+         */
+        const API_KEY = '';
+
+        /*
+         * Complete List of All 63 Provinces & Major Cities in Vietnam
+         */
+        const VIETNAM_PROVINCES = [
+            "An Giang", "Ba Ria - Vung Tau", "Bac Giang", "Bac Kan", "Bac Lieu",
+            "Bac Ninh", "Ben Tre", "Binh Dinh", "Binh Duong", "Binh Phuoc",
+            "Binh Thuan", "Ca Mau", "Can Tho", "Cao Bang", "Da Nang",
+            "Dak Lak", "Dak Nong", "Dien Bien", "Dong Nai", "Dong Thap",
+            "Gia Lai", "Ha Giang", "Ha Nam", "Ha Noi", "Ha Tinh",
+            "Hai Phong", "Hau Giang", "Ho Chi Minh City", "Hoa Binh", "Hung Yen",
+            "Khanh Hoa", "Kien Giang", "Kon Tum", "Lai Chau", "Lam Dong",
+            "Lang Son", "Lao Cai", "Long An", "Nam Dinh", "Nghe An",
+            "Ninh Binh", "Ninh Thuan", "Phu Tho", "Phu Yen", "Quang Binh",
+            "Quang Nam", "Quang Ngai", "Quang Ninh", "Quang Tri", "Soc Trang",
+            "Son La", "Tay Ninh", "Thai Binh", "Thai Nguyen", "Thanh Hoa",
+            "Thua Thien Hue", "Tien Giang", "Tra Vinh", "Tuyen Quang", "Vinh Long",
+            "Vinh Phuc", "Yen Bai"
+        ];
+
+        /* Authentication and App State */
+        let currentUser = null;
+        let selectedProvince = "Ha Noi";
+        let activeAuthMode = "login"; // 'login' or 'signup'
+
+        // DOM Elements
+        const homeView = document.getElementById('homeView');
+        const dashboardView = document.getElementById('dashboardView');
+        const navHome = document.getElementById('navHome');
+        const navDashboard = document.getElementById('navDashboard');
+        const authBtnContainer = document.getElementById('authBtnContainer');
+        const userProfileContainer = document.getElementById('userProfileContainer');
+        const loggedUsername = document.getElementById('loggedUsername');
+        const avatarInitial = document.getElementById('avatarInitial');
+        const authModal = document.getElementById('authModal');
+        const authModalTitle = document.getElementById('authModalTitle');
+        const authModalSubtitle = document.getElementById('authModalSubtitle');
+        const tabLogin = document.getElementById('tabLogin');
+        const tabSignup = document.getElementById('tabSignup');
+        const groupFullName = document.getElementById('groupFullName');
+        const btnAuthSubmit = document.getElementById('btnAuthSubmit');
+        const inputName = document.getElementById('inputName');
+        const inputEmail = document.getElementById('inputEmail');
+
+        const provinceList = document.getElementById('provinceList');
+        const provinceSearch = document.getElementById('provinceSearch');
+        const statusMsg = document.getElementById('statusMsg');
+
+        const heroCity = document.getElementById('heroCity');
+        const heroDate = document.getElementById('heroDate');
+        const heroDesc = document.getElementById('heroDesc');
+        const heroIcon = document.getElementById('heroIcon');
+        const heroTemp = document.getElementById('heroTemp');
+
+        const valFeelsLike = document.getElementById('valFeelsLike');
+        const subFeelsLike = document.getElementById('subFeelsLike');
+        const valHighLow = document.getElementById('valHighLow');
+        const valHumidity = document.getElementById('valHumidity');
+        const subHumidity = document.getElementById('subHumidity');
+        const valWind = document.getElementById('valWind');
+        const subWind = document.getElementById('subWind');
+        const valPressure = document.getElementById('valPressure');
+        const valVisibility = document.getElementById('valVisibility');
+        const subVisibility = document.getElementById('subVisibility');
+        const valClouds = document.getElementById('valClouds');
+        const valSunTimes = document.getElementById('valSunTimes');
+        const valUvRain = document.getElementById('valUvRain');
+
+        const advisorPill = document.getElementById('advisorPill');
+        const advisorSummary = document.getElementById('advisorSummary');
+
+        /* View Switching Logic */
+        function switchView(target) {
+            if (target === 'dashboard') {
+                if (!currentUser) {
+                    // Prompt Login / Signup if trying to enter dashboard unauthenticated
+                    openAuthModal('login');
+                    return;
+                }
+                homeView.classList.remove('active');
+                dashboardView.classList.add('active');
+                navHome.classList.remove('active');
+                navDashboard.classList.add('active');
+                renderSidebarList(provinceSearch.value || '');
+                loadWeatherData(selectedProvince);
+            } else {
+                dashboardView.classList.remove('active');
+                homeView.classList.add('active');
+                navHome.classList.add('active');
+                navDashboard.classList.remove('active');
+            }
+        }
+
+        function handleDashboardAccess() {
+            if (currentUser) {
+                switchView('dashboard');
+            } else {
+                openAuthModal('login');
+            }
+        }
+
+        /* Authentication Modal Management */
+        function openAuthModal(mode = 'login') {
+            activeAuthMode = mode;
+            setAuthTab(mode);
+            authModal.classList.add('active');
+        }
+
+        function closeAuthModal() {
+            authModal.classList.remove('active');
+        }
+
+        function setAuthTab(mode) {
+            activeAuthMode = mode;
+            if (mode === 'signup') {
+                tabSignup.classList.add('active');
+                tabLogin.classList.remove('active');
+                groupFullName.style.display = 'block';
+                authModalTitle.textContent = "Create an Account";
+                authModalSubtitle.textContent = "Sign up to access all 63 Vietnam provinces";
+                btnAuthSubmit.textContent = "Create Account & Enter Dashboard";
+            } else {
+                tabLogin.classList.add('active');
+                tabSignup.classList.remove('active');
+                groupFullName.style.display = 'none';
+                authModalTitle.textContent = "Welcome Back";
+                authModalSubtitle.textContent = "Sign in to unlock the Vietnam Weather Dashboard";
+                btnAuthSubmit.textContent = "Sign In & Access Dashboard";
+            }
+        }
+
+        function handleAuthSubmit(e) {
+            e.preventDefault();
+            const email = inputEmail.value.trim();
+            const name = activeAuthMode === 'signup' && inputName.value.trim() 
+                         ? inputName.value.trim() 
+                         : email.split('@')[0];
+
+            loginSuccess({ name: name, email: email });
+        }
+
+        function demoLogin() {
+            loginSuccess({ name: "Viet Nam Traveler", email: "traveler@vietnam.vn" });
+        }
+
+        function loginSuccess(user) {
+            currentUser = user;
+            closeAuthModal();
+
+            // Update UI with user info
+            authBtnContainer.style.display = 'none';
+            userProfileContainer.style.display = 'flex';
+            loggedUsername.textContent = user.name;
+            avatarInitial.textContent = user.name.charAt(0).toUpperCase();
+
+            // Transition smoothly to dashboard
+            switchView('dashboard');
+        }
+
+        function logoutUser() {
+            currentUser = null;
+            authBtnContainer.style.display = 'block';
+            userProfileContainer.style.display = 'none';
+            switchView('home');
+        }
+
+        /* Sidebar Province Rendering */
+        function renderSidebarList(filterTerm = '') {
+            provinceList.innerHTML = '';
+
+            const filtered = VIETNAM_PROVINCES.filter(item =>
+                item.toLowerCase().includes(filterTerm.toLowerCase())
+            );
+
+            if (filtered.length === 0) {
+                provinceList.innerHTML = '<li style="padding:18px; color:#94a3b8; font-size:0.85rem; text-align:center;">No matching provinces found</li>';
+                return;
+            }
+
+            filtered.forEach(province => {
+                const li = document.createElement('li');
+                const isCurrent = province.toLowerCase() === selectedProvince.toLowerCase();
+                li.className = `province-item ${isCurrent ? 'active' : ''}`;
+                li.innerHTML = `
+                    <div>
+                        <div class="province-name">${province}</div>
+                        <div class="province-region">Vietnam</div>
+                    </div>
+                    <span class="province-arrow">→</span>
+                `;
+                li.onclick = () => {
+                    selectedProvince = province;
+                    renderSidebarList(provinceSearch.value);
+                    loadWeatherData(province);
+                };
+                provinceList.appendChild(li);
+            });
+        }
+
+        /* Weather Data Loading */
+        function loadWeatherData(locationName) {
+            hideStatus();
+
+            if (!API_KEY || API_KEY.trim() === '') {
+                renderFallbackData(locationName);
+                return;
+            }
+
+            showStatus(`Fetching weather for ${locationName}...`, 'loading');
+
+            const endpoint = `https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(locationName)},VN&units=metric&appid=${API_KEY}`;
+
+            fetch(endpoint)
+                .then(res => {
+                    if (!res.ok) {
+                        if (res.status === 404) throw new Error("City not found in OpenWeather database.");
+                        if (res.status === 401) throw new Error("Invalid API key.");
+                        throw new Error("Unable to fetch weather data.");
+                    }
+                    return res.json();
+                })
+                .then(data => {
+                    hideStatus();
+                    renderLiveData(data);
+                })
+                .catch(err => {
+                    showStatus(err.message + " Displaying offline fallback data.", 'error');
+                    renderFallbackData(locationName);
+                });
+        }
+
+        function renderLiveData(data) {
+            heroCity.textContent = `${data.name}, VN`;
+            heroDate.textContent = formatDate(new Date());
+            heroDesc.textContent = data.weather[0].description;
+            heroIcon.src = `https://openweathermap.org/img/wn/${data.weather[0].icon}@2x.png`;
+            heroTemp.textContent = `${Math.round(data.main.temp)}°C`;
+
+            const feels = Math.round(data.main.feels_like);
+            valFeelsLike.textContent = `${feels}°C`;
+            subFeelsLike.textContent = feels > data.main.temp ? "Warmer than air temp" : "Cooler or equal to air temp";
+
+            valHighLow.textContent = `${Math.round(data.main.temp_max)}° / ${Math.round(data.main.temp_min)}°`;
+            valHumidity.textContent = `${data.main.humidity}%`;
+            subHumidity.textContent = data.main.humidity > 70 ? "High humidity level" : "Comfortable humidity";
+
+            valWind.textContent = `${data.wind.speed} m/s`;
+            subWind.textContent = `Direction: ${getWindDirection(data.wind.deg)}`;
+
+            valPressure.textContent = `${data.main.pressure} hPa`;
+
+            const visKm = (data.visibility / 1000).toFixed(1);
+            valVisibility.textContent = `${visKm} km`;
+            subVisibility.textContent = visKm >= 10 ? "Clear atmospheric view" : "Reduced visibility";
+
+            valClouds.textContent = `${data.clouds.all}%`;
+
+            const sunrise = formatTime(data.sys.sunrise, data.timezone);
+            const sunset = formatTime(data.sys.sunset, data.timezone);
+            valSunTimes.textContent = `${sunrise} / ${sunset}`;
+
+            const estRain = data.clouds.all > 70 ? "65%" : (data.clouds.all > 30 ? "20%" : "5%");
+            const estUv = data.clouds.all < 30 ? "High (Index 8)" : "Moderate (Index 4)";
+            valUvRain.textContent = `${estRain} / ${estUv}`;
+
+            updateDecisionAdvisor(data.clouds.all, data.main.humidity, Math.round(data.main.temp));
+        }
+
+        function renderFallbackData(locationName) {
+            let hash = 0;
+            for (let i = 0; i < locationName.length; i++) {
+                hash += locationName.charCodeAt(i);
+            }
+
+            const baseTemp = 24 + (hash % 9);
+            const humidity = 58 + (hash % 32);
+            const wind = (2.0 + (hash % 28) / 10).toFixed(1);
+            const pressure = 1008 + (hash % 8);
+            const clouds = (hash * 7) % 100;
+
+            heroCity.textContent = `${locationName}, VN`;
+            heroDate.textContent = formatDate(new Date());
+            heroDesc.textContent = clouds > 60 ? "Broken clouds" : (clouds > 25 ? "Partly cloudy" : "Sunny & clear");
+            heroIcon.src = clouds > 60 ? "https://openweathermap.org/img/wn/04d@2x.png" : "https://openweathermap.org/img/wn/02d@2x.png";
+            heroTemp.textContent = `${baseTemp}°C`;
+
+            valFeelsLike.textContent = `${baseTemp + 2}°C`;
+            subFeelsLike.textContent = "Slightly warmer than air temp";
+            valHighLow.textContent = `${baseTemp + 3}° / ${baseTemp - 3}°`;
+            valHumidity.textContent = `${humidity}%`;
+            subHumidity.textContent = humidity > 70 ? "High humidity level" : "Normal relative humidity";
+            valWind.textContent = `${wind} m/s`;
+            subWind.textContent = "Direction: East (90°)";
+            valPressure.textContent = `${pressure} hPa`;
+            valVisibility.textContent = "10 km";
+            subVisibility.textContent = "Clear view distance";
+            valClouds.textContent = `${clouds}%`;
+            valSunTimes.textContent = "05:48 / 17:42";
+            valUvRain.textContent = `${clouds > 55 ? '45%' : '10%'} / Moderate`;
+
+            updateDecisionAdvisor(clouds, humidity, baseTemp);
+        }
+
+        /* Outside vs Inside Advisor calculation */
+        function updateDecisionAdvisor(cloudCover, humidity, temp) {
+            if (cloudCover > 65 || humidity > 80 || temp > 35) {
+                advisorPill.className = "advisor-pill cautious";
+                advisorPill.innerHTML = "<span>⚠️</span> Inside Recommended";
+                advisorSummary.textContent = "High humidity or high cloud cover detected. Great time for cozy indoor cafes, reading, or museums.";
+            } else {
+                advisorPill.className = "advisor-pill favorable";
+                advisorPill.innerHTML = "<span>✅</span> Outside Favorable";
+                advisorSummary.textContent = "Favorable conditions for outdoor running, street travel, or outdoor sightseeing across this province.";
+            }
+        }
+
+        function formatDate(date) {
+            return date.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' });
+        }
+
+        function formatTime(unixSec, tzOffset = 0) {
+            const d = new Date((unixSec + tzOffset) * 1000);
+            return d.toUTCString().match(/(\d{2}:\d{2})/)[0];
+        }
+
+        function getWindDirection(deg) {
+            const arr = ['North', 'NE', 'East', 'SE', 'South', 'SW', 'West', 'NW'];
+            return arr[Math.round(deg / 45) % 8];
+        }
+
+        function showStatus(msg, type) {
+            statusMsg.textContent = msg;
+            statusMsg.className = `status-msg ${type}`;
+            statusMsg.style.display = 'block';
+        }
+
+        function hideStatus() {
+            statusMsg.style.display = 'none';
+        }
+
+        // Search Input Event
+        provinceSearch.addEventListener('input', (e) => {
+            renderSidebarList(e.target.value);
+        });
+
+        // Close modal when clicking outside of card
+        authModal.addEventListener('click', (e) => {
+            if (e.target === authModal) {
+                closeAuthModal();
+            }
+        });
+
+        // Initial setup
+        window.onload = () => {
+            renderSidebarList();
+            // Start at Home page view as requested
+            switchView('home');
+        };
+    </script>
+</body>
+</html>
