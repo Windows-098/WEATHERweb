@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>OpenWeather Vietnam | Home</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="../css/home.css">
+</head>
+<body>
+<!-- 1. TOP NAVIGATION BAR -->
+<header class="top-navbar">
+<div class="nav-brand" onclick="switchView('home')">
+<span class="nav-brand-logo">OW</span>
+<span class="nav-brand-title">OpenWeather Vietnam</span>
+<span class="nav-brand-tag">Weather Planner</span>
+</div>
+<nav>
+<ul class="nav-links">
+<li><a class="active" id="navHome" onclick="switchView('home')">Home</a></li>
+<li><a id="navDashboard" onclick="switchView('dashboard')">Weather Dashboard</a></li>
+<li id="authBtnContainer">
+<button class="btn-auth" onclick="openAuthModal('login')">Login / Signup</button>
+</li>
+<li class="user-profile-badge" id="userProfileContainer">
+<div class="user-avatar" id="avatarInitial">U</div>
+<div class="user-info">
+<strong id="loggedUsername">Explorer</strong>
+<div><button class="btn-logout" onclick="logoutUser()">Log out</button></div>
+</div>
+</li>
+</ul>
+</nav>
+</header>
+<!-- ========================================================
+         VIEW A: HOME PAGE (OUTSIDE VS INSIDE SLOGAN & FEATURES)
+         ======================================================== -->
+<div class="page-view active" id="homeView">
+<div class="home-container">
+<!-- Hero Section with official requested slogan -->
+<section class="home-hero">
+<div class="home-hero-content">
+<div class="hero-badge-pill">
+<span>🌤️</span> Vietnam Weather Planner
+                    </div>
+<h1 class="home-title">
+                        Vietnam Weather &amp; Activity Planner
+</h1>
+<p class="home-desc">
+                        Check current weather for supported locations in Vietnam and around the world.
+                    </p>
+<div class="home-cta-group">
+<button class="btn-primary-hero" onclick="handleDashboardAccess()">
+<span>Open Weather Dashboard</span>
+<span>→</span>
+</button>
+<button class="btn-secondary-hero" onclick="openAuthModal('signup')">
+                            Create Account
+                        </button>
+</div>
+</div>
+<!-- Activity suggestion preview -->
+<div class="decision-showcase-card">
+<div class="showcase-header">
+<div>
+<div class="showcase-city">Weather overview</div>
+<small style="color: #cbd5e1; font-size: 0.78rem;">Activity suggestions</small>
+</div>
+<span class="showcase-pill" id="heroPreviewPill">Preview</span>
+</div>
+<div class="decision-cards-split">
+<div class="decision-box outside">
+<div class="decision-box-title">
+<span>🏃</span> Outside
+                            </div>
+<div class="decision-verdict" id="heroPreviewOutside">Outdoor option</div>
+<div class="decision-detail" id="heroPreviewOutsideDetail">
+                                Current conditions may suit a walk or other outdoor activity.
+                            </div>
+</div>
+<div class="decision-box inside">
+<div class="decision-box-title">
+<span>☕</span> Inside
+                            </div>
+<div class="decision-verdict" id="heroPreviewInside">Afternoon Option</div>
+<div class="decision-detail" id="heroPreviewInsideDetail">
+                                Consider an indoor activity during warmer parts of the day.
+                            </div>
+</div>
+</div>
+</div>
+</section>
+<!-- 3 Core Feature Pillars -->
+<section class="home-features-grid">
+<div class="feature-card">
+<div class="feature-icon-wrapper icon-blue">
+                        📍
+                    </div>
+<h4>Locations Around the World</h4>
+<p>Search supported locations in Vietnam and other countries.</p>
+</div>
+<div class="feature-card">
+<div class="feature-icon-wrapper icon-emerald">
+                        ☀️
+                    </div>
+<h4>Activity Suggestions</h4>
+<p>Use current temperature, humidity, and cloud cover to consider outdoor or indoor plans.</p>
+</div>
+<div class="feature-card">
+<div class="feature-icon-wrapper icon-amber">
+                        📊
+                    </div>
+<h4>Weather Details</h4>
+<p>Get feels-like temperature, high/low ranges, wind direction, atmospheric pressure, visibility, and current rainfall.</p>
+</div>
+</section>
+</div>
+</div>
+<!-- ========================================================
+         VIEW B: DASHBOARD VIEW (PROTECTED DASHBOARD)
+         ======================================================== -->
+<div class="page-view" id="dashboardView">
+<div class="dashboard-layout">
+<!-- 2. LEFT SIDEBAR: VIETNAM AND INTERNATIONAL CITIES -->
+<aside class="sidebar">
+<div class="sidebar-header">
+<div class="sidebar-header-top">
+<h2>Weather Locations</h2>
+<span class="count-badge" id="provinceCountBadge">59 locations</span>
+</div>
+<div class="search-box">
+<span class="search-icon-decor">🔍</span>
+<input class="search-input" id="provinceSearch" placeholder="Search city or country..." type="text"/>
+</div>
+</div>
+<ul class="province-list" id="provinceList">
+<!-- Dynamically populated via JavaScript -->
+</ul>
+</aside>
+<!-- 3. RIGHT MAIN PANEL: WEATHER DETAILS -->
+<main class="main-panel">
+<div class="status-msg" id="statusMsg"></div>
+<!-- Decision Advisor Banner -->
+<div class="decision-advisor-bar">
+<div class="advisor-status">
+<span class="advisor-pill favorable" id="advisorPill">
+<span>✅</span> Outdoor option
+                        </span>
+<span class="advisor-text" id="advisorSummary">
+                            Activity suggestions will update when weather loads.
+                        </span>
+</div>
+<button class="btn-auth" onclick="switchView('home')" style="padding: 6px 12px; font-size: 0.78rem; background: #f1f5f9; color: #0369a1; border-color: #cbd5e1;">
+                        Back to Home
+                    </button>
+</div>
+<!-- Main Weather Summary Card -->
+<section class="hero-card">
+<div class="hero-location">
+<h1 id="heroCity">Hanoi, VN</h1>
+<div class="hero-date" id="heroDate">Sunday, Oct 18, 2026</div>
+<div class="hero-condition" id="heroDesc">Scattered Clouds</div>
+</div>
+<div class="hero-temp-block">
+<img alt="Weather condition icon" id="heroIcon" src="https://www.gstatic.com/labs-code/stitch/stitch-placeholder-300x300.svg"/>
+<div class="hero-temp-value" id="heroTemp">28°C</div>
+</div>
+</section>
+<!-- 9 Detailed Weather Metric Cards -->
+<section class="metrics-grid">
+<!-- Card 1: Feels Like -->
+<div class="metric-card">
+<div class="metric-title">
+<span>Feels Like</span>
+<span>🌡️</span>
+</div>
+<div class="metric-value" id="valFeelsLike">30°C</div>
+<div class="metric-sub" id="subFeelsLike">Slightly warmer than air temp</div>
+</div>
+<!-- Card 2: Min / Max Temp -->
+<div class="metric-card">
+<div class="metric-title">
+<span>High / Low</span>
+<span>📈</span>
+</div>
+<div class="metric-value" id="valHighLow">31° / 24°</div>
+<div class="metric-sub">Daily temperature range</div>
+</div>
+<!-- Card 3: Humidity -->
+<div class="metric-card">
+<div class="metric-title">
+<span>Humidity</span>
+<span>💧</span>
+</div>
+<div class="metric-value" id="valHumidity">65%</div>
+<div class="metric-sub" id="subHumidity">Relative moisture level</div>
+</div>
+<!-- Card 4: Wind Speed & Direction -->
+<div class="metric-card">
+<div class="metric-title">
+<span>Wind</span>
+<span>💨</span>
+</div>
+<div class="metric-value" id="valWind">3.2 m/s</div>
+<div class="metric-sub" id="subWind">Direction: East (90°)</div>
+</div>
+<!-- Card 5: Pressure -->
+<div class="metric-card">
+<div class="metric-title">
+<span>Pressure</span>
+<span>⏱️</span>
+</div>
+<div class="metric-value" id="valPressure">1012 hPa</div>
+<div class="metric-sub">Barometric sea-level pressure</div>
+</div>
+<!-- Card 6: Visibility -->
+<div class="metric-card">
+<div class="metric-title">
+<span>Visibility</span>
+<span>👁️</span>
+</div>
+<div class="metric-value" id="valVisibility">10 km</div>
+<div class="metric-sub" id="subVisibility">Clear view distance</div>
+</div>
+<!-- Card 7: Cloud Coverage -->
+<div class="metric-card">
+<div class="metric-title">
+<span>Cloud Coverage</span>
+<span>☁️</span>
+</div>
+<div class="metric-value" id="valClouds">40%</div>
+<div class="metric-sub">Sky overcast ratio</div>
+</div>
+<!-- Card 8: Sunrise & Sunset -->
+<div class="metric-card">
+<div class="metric-title">
+<span>Sunrise / Sunset</span>
+<span>🌅</span>
+</div>
+<div class="metric-value" id="valSunTimes">05:54 / 17:32</div>
+<div class="metric-sub">Local daylight schedule</div>
+</div>
+<!-- Card 9: Current Rainfall -->
+<div class="metric-card">
+<div class="metric-title">
+<span>Current Rainfall</span>
+<span>☂️</span>
+</div>
+<div class="metric-value" id="valRain">Select a location</div>
+<div class="metric-sub">OpenWeather rainfall in the last hour</div>
+</div>
+</section>
+</main>
+</div>
+</div>
+<script src="../js/weather-locations.js" defer></script>
+<script src="../js/home.js" defer></script>
+<script type="module" src="../js/home-auth.js"></script>
+</body>
+</html>
