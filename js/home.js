@@ -1,9 +1,3 @@
-/*
-         * OPENWEATHER API CONFIGURATION
-         * Insert your OpenWeather API Key inside the blank string below if available.
-         */
-        const API_KEY = '';
-
         /*
          * Locations that can be checked through the current weather API
          */
@@ -120,16 +114,11 @@
         function loadWeatherData(locationName) {
             hideStatus();
 
-            if (!API_KEY || API_KEY.trim() === '') {
-                renderFallbackData(locationName);
-                return;
-            }
-
             showStatus(`Fetching weather for ${locationName}...`, 'loading');
 
             const internationalLocation = INTERNATIONAL_WEATHER_LOCATIONS.find(location => location.name === locationName);
             const countryCode = internationalLocation?.countryCode || 'VN';
-            const endpoint = `https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(`${locationName},${countryCode}`)}&units=metric&appid=${API_KEY}`;
+            const endpoint = `${WEATHER_API_URL}?q=${encodeURIComponent(`${locationName},${countryCode}`)}`;
 
             fetch(endpoint)
                 .then(res => {

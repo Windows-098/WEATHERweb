@@ -1,0 +1,7 @@
+name = "weather-api"
+main = "src/index.js"
+compatibility_date = "2024-11-01"
+workers_dev = true
+
+[vars]
+ALLOWED_ORIGINS = "https://windows-098.github.io,http://localhost:5500,http://127.0.0.1:5500"

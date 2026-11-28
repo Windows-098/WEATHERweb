@@ -1,7 +1,3 @@
-// This client-side key is visible in the browser; restrict it in the OpenWeather dashboard.
-const OPENWEATHER_API_KEY = ''; // Replace with your actual OpenWeather API key
-const OPENWEATHER_BASE_URL = 'https://api.openweathermap.org/data/2.5';
-
 /* Vietnam locations currently resolving successfully through OpenWeather */
         const WEATHER_LOCATIONS_DATA = [
             { name: "Ha Noi", region: "North", temp: "--", weather: "Scattered Clouds", icon: "⛅", desc: "Northern Vietnam • Capital City", outsideVerdict: "Optimal for outdoor dining, cycling & West Lake walking", insideVerdict: "Midday heat peaks 11:30–14:00; recommend an air-conditioned cafe", score: 8.8 },
@@ -247,7 +243,7 @@ const OPENWEATHER_BASE_URL = 'https://api.openweathermap.org/data/2.5';
             status.hidden = false;
 
             const query = encodeURIComponent(`${province.name},${province.countryCode}`);
-            const currentUrl = `${OPENWEATHER_BASE_URL}/weather?q=${query}&units=metric&appid=${OPENWEATHER_API_KEY}`;
+            const currentUrl = `${WEATHER_API_URL}?q=${query}`;
 
             try {
                 const response = await fetch(currentUrl, { cache: 'no-store' });
