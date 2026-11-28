@@ -1,5 +1,4 @@
-const WEATHER_API_URL = 'https://weatherdomain.workers.dev/weather';
-
+const WEATHER_API_URL = 'https://weather-api.weatherdomain.workers.dev/weather';
 const UNAVAILABLE_WEATHER_LOCATIONS = new Set([
     'Hai Phong',
     'Ba Ria - Vung Tau',
