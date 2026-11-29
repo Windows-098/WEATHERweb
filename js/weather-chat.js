@@ -326,7 +326,7 @@ const db = firebaseApp ? getFirestore(firebaseApp) : null;
                     ? ` for ${error.weatherLocation}`
                     : '';
                 const message = error.name === 'WeatherRefreshError'
-                    ? `Oh, I’m truly sorry—I tried three times to get the weather${failedWeatherLocation}, but it never came through. I know that can leave you stuck while planning your day, and I wish I could have made this easier. If you try again in a little while, I’ll be right here to check with you.`
+                    ? `Oh, I’m so, so sorry—I tried three times to find the weather${failedWeatherLocation}, but the answer never made its way back. I know even a small forecast can feel like a little handrail while you plan your day, and I’m sorry I couldn’t give you that comfort this time. Please give it a little while and try again; I’ll be right here, ready to look with you.`
                     : error.name === 'SignInRequiredError'
                         ? 'Please sign in before asking for weather information.'
                         : error.name === 'LocationNotFoundError'
