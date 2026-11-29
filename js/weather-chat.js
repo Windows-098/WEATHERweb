@@ -322,8 +322,11 @@ const db = firebaseApp ? getFirestore(firebaseApp) : null;
         handleUserMessage(question)
             .catch(async error => {
                 console.error('Weather assistant request failed.', error);
+                const failedWeatherLocation = error.weatherLocation
+                    ? ` for ${error.weatherLocation}`
+                    : '';
                 const message = error.name === 'WeatherRefreshError'
-                    ? 'I’m sorry, but I couldn’t retrieve the current weather after three attempts. Please try again in a moment.'
+                    ? `Oh, I’m truly sorry—I tried three times to get the weather${failedWeatherLocation}, but it never came through. I know that can leave you stuck while planning your day, and I wish I could have made this easier. If you try again in a little while, I’ll be right here to check with you.`
                     : error.name === 'SignInRequiredError'
                         ? 'Please sign in before asking for weather information.'
                         : error.name === 'LocationNotFoundError'
@@ -710,6 +713,7 @@ const db = firebaseApp ? getFirestore(firebaseApp) : null;
                 weather = await refreshWeatherWithRetries(location);
             } catch (error) {
                 error.name = 'WeatherRefreshError';
+                error.weatherLocation = location.label || location.name;
                 throw error;
             }
         }
