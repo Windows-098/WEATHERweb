@@ -64,7 +64,7 @@
             { name: "Vinh Phuc", region: "North", temp: "--", weather: "Pleasant Hill Breeze", icon: "🌁", desc: "Tam Dao Hill Station", outsideVerdict: "Tam Dao stone church square and Silver Waterfall walks", insideVerdict: "Cozy hillside misty cafes with ginger honey tea", score: 9.1 },
             { name: "Yen Bai", region: "North", temp: "--", weather: "Fresh Alpine Valley", icon: "🌾", desc: "Mu Cang Chai Terraces", outsideVerdict: "Mu Cang Chai world-famous golden terrace photography", insideVerdict: "Thac Ba lake stilt house fish feasts and tea lounges", score: 9.4 }
         ]
-            .filter(province => !UNAVAILABLE_WEATHER_LOCATIONS.has(province.name))
+            .filter(province => !isWeatherLocationUnavailable({ name: province.name, countryCode: 'VN' }))
             .map(province => ({ ...province, country: 'Vietnam', countryCode: 'VN' }))
             .concat(INTERNATIONAL_WEATHER_LOCATIONS.map(location => ({
                 ...location,
@@ -75,18 +75,61 @@
                 outsideVerdict: '',
                 insideVerdict: '',
                 score: 0
-            })));
+            })))
+            .filter(location => !isWeatherLocationUnavailable(location));
 
         /* Active State */
-        let currentProvince = WEATHER_LOCATIONS_DATA[0]; // Default: Ha Noi
+        let currentProvince = getSavedProvince();
         let currentRegionFilter = 'all';
         let activeWeatherRequest = 0;
+        let globalSearchResults = [];
+        let globalSearchTimer = null;
+        let globalSearchRequest = 0;
+
+        function getSavedProvince() {
+            const savedData = localStorage.getItem('weatherSelectedLocationData');
+            if (savedData) {
+                try {
+                    const location = JSON.parse(savedData);
+                    if (
+                        location
+                        && typeof location.name === 'string'
+                        && typeof location.country === 'string'
+                        && typeof location.countryCode === 'string'
+                        && Number.isFinite(location.latitude)
+                        && Number.isFinite(location.longitude)
+                        && !isWeatherLocationUnavailable(location)
+                    ) {
+                        return {
+                            ...location,
+                            temp: '--',
+                            weather: 'Select to load current conditions',
+                            icon: '🌐',
+                            region: 'International',
+                            desc: [location.admin1, location.country].filter(Boolean).join(' • '),
+                            outsideVerdict: '',
+                            insideVerdict: '',
+                            score: 0,
+                            isGlobalSearchResult: true,
+                        };
+                    }
+                    if (location?.name && isWeatherLocationUnavailable(location)) {
+                        localStorage.removeItem('weatherSelectedLocation');
+                        localStorage.removeItem('weatherSelectedLocationData');
+                    }
+                } catch (error) {
+                    console.error('Could not restore the selected global location.', error);
+                }
+            }
+
+            const savedName = localStorage.getItem('weatherSelectedLocation');
+            return WEATHER_LOCATIONS_DATA.find(location => location.name === savedName)
+                || WEATHER_LOCATIONS_DATA[0];
+        }
 
         /* Initialization */
         window.addEventListener('DOMContentLoaded', () => {
-            const savedLocation = localStorage.getItem('weatherSelectedLocation');
-            currentProvince = WEATHER_LOCATIONS_DATA.find(location => location.name === savedLocation)
-                || currentProvince;
+            currentProvince = getSavedProvince();
 
             renderProvinceList();
             updateDashboard(currentProvince);
@@ -122,19 +165,22 @@
             const filtered = WEATHER_LOCATIONS_DATA.filter(p => {
                 const matchesSearch = `${p.name} ${p.country}`.toLowerCase().includes(searchVal);
                 const matchesRegion = (currentRegionFilter === 'all') || (p.region === currentRegionFilter);
-                return matchesSearch && matchesRegion;
+                return matchesSearch && matchesRegion && !isWeatherLocationUnavailable(p);
             });
+            const globalResults = searchVal
+                ? globalSearchResults.filter(location => !isWeatherLocationUnavailable(location))
+                : [];
 
-            document.getElementById('provinceCountBadge').textContent = `${filtered.length} Locations`;
-            document.getElementById('rf-all').textContent = `All (${WEATHER_LOCATIONS_DATA.length})`;
+            document.getElementById('provinceCountBadge').textContent = `${filtered.length + globalResults.length} Locations`;
+            document.getElementById('rf-all').textContent = `All (${WEATHER_LOCATIONS_DATA.filter(location => !isWeatherLocationUnavailable(location)).length})`;
 
-            if (filtered.length === 0) {
-                container.innerHTML = `
-                    <li class="py-8 text-center text-slate-400 text-xs">
-                        <span class="material-symbols-outlined text-2xl text-slate-300 block mb-1">travel_explore</span>
-                        No location matches "${searchVal}"
-                    </li>
-                `;
+            if (filtered.length === 0 && globalResults.length === 0) {
+                const empty = document.createElement('li');
+                empty.className = 'py-8 text-center text-slate-400 text-xs';
+                empty.textContent = searchVal
+                    ? `No location matches "${document.getElementById('sidebarSearch').value}"`
+                    : 'No locations are available.';
+                container.appendChild(empty);
                 return;
             }
 
@@ -147,13 +193,7 @@
                         : 'hover:bg-slate-50 text-slate-700 border border-transparent'
                 }`;
 
-                li.onclick = () => {
-                    currentProvince = p;
-                    localStorage.setItem('weatherSelectedLocation', p.name);
-                    renderProvinceList();
-                    updateDashboard(p);
-                    loadWeatherData(p);
-                };
+                li.onclick = () => selectProvince(p);
 
                 li.innerHTML = `
                     <div class="flex items-center gap-2.5 min-w-0">
@@ -179,13 +219,102 @@
 
                 container.appendChild(li);
             });
+
+            globalResults.forEach(location => renderGlobalLocationResult(container, location));
+        }
+
+        function renderGlobalLocationResult(container, location) {
+            const item = document.createElement('li');
+            item.className = 'p-2.5 rounded-xl cursor-pointer transition flex items-center justify-between group hover:bg-slate-50 text-slate-700 border border-transparent';
+            item.setAttribute('role', 'button');
+            item.tabIndex = 0;
+
+            const details = document.createElement('div');
+            details.className = 'flex items-center gap-2.5 min-w-0';
+            const icon = document.createElement('span');
+            icon.className = 'text-lg flex-shrink-0';
+            icon.textContent = '🌐';
+            const text = document.createElement('div');
+            text.className = 'truncate';
+            const name = document.createElement('div');
+            name.className = 'text-xs font-bold leading-tight text-slate-800 group-hover:text-sky-600 transition-colors';
+            name.textContent = location.name;
+            const detailsLine = document.createElement('span');
+            detailsLine.className = 'text-[10px] text-slate-400 font-medium';
+            detailsLine.textContent = [location.admin1, location.country, getGlobalLocationType(location.featureCode)]
+                .filter(Boolean)
+                .join(' • ');
+            text.append(name, detailsLine);
+            details.append(icon, text);
+            const arrow = document.createElement('span');
+            arrow.className = 'material-symbols-outlined text-[16px] text-slate-300 group-hover:text-sky-500';
+            arrow.textContent = 'chevron_right';
+            item.append(details, arrow);
+
+            item.addEventListener('click', () => selectProvince(location));
+            item.addEventListener('keydown', event => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    selectProvince(location);
+                }
+            });
+            container.appendChild(item);
+        }
+
+        function getGlobalLocationType(featureCode) {
+            if (featureCode === 'PCLI') return 'Country';
+            if (/^ADM\d/.test(featureCode || '')) return 'Region';
+            if (featureCode === 'PPLC') return 'Capital';
+            if (/^PPLA/.test(featureCode || '')) return 'City';
+            if (featureCode === 'PPL') return 'City / town';
+            return 'Place';
+        }
+
+        function selectProvince(province) {
+            currentProvince = province;
+            localStorage.setItem('weatherSelectedLocation', province.name);
+            if (Number.isFinite(province.latitude) && Number.isFinite(province.longitude)) {
+                localStorage.setItem('weatherSelectedLocationData', JSON.stringify({
+                    name: province.name,
+                    country: province.country,
+                    countryCode: province.countryCode,
+                    admin1: province.admin1 || '',
+                    latitude: province.latitude,
+                    longitude: province.longitude,
+                    geonameId: province.geonameId,
+                    featureCode: province.featureCode,
+                }));
+            } else {
+                localStorage.removeItem('weatherSelectedLocationData');
+            }
+            renderProvinceList();
+            updateDashboard(province);
+            loadWeatherData(province);
         }
 
         /* 3. Update Entire Dashboard UI when Province Changes */
         function updateDashboard(province) {
             // Main Hero Card
-            document.getElementById('heroCityName').textContent = `${province.name}, ${province.country}`;
-            document.getElementById('heroRegionTag').textContent = province.region === 'International'
+            const cityHeading = document.getElementById('heroCityName');
+            cityHeading.textContent = `${province.name}, ${province.country}`;
+            if (Number.isFinite(province.latitude) && Number.isFinite(province.longitude)) {
+                cityHeading.dataset.latitude = String(province.latitude);
+                cityHeading.dataset.longitude = String(province.longitude);
+                cityHeading.dataset.countryCode = province.countryCode;
+                if (Number.isInteger(province.geonameId)) {
+                    cityHeading.dataset.geonameId = String(province.geonameId);
+                } else {
+                    delete cityHeading.dataset.geonameId;
+                }
+            } else {
+                delete cityHeading.dataset.latitude;
+                delete cityHeading.dataset.longitude;
+                delete cityHeading.dataset.countryCode;
+                delete cityHeading.dataset.geonameId;
+            }
+            document.getElementById('heroRegionTag').textContent = province.isGlobalSearchResult
+                ? [province.admin1, province.country, getGlobalLocationType(province.featureCode)].filter(Boolean).join(' • ')
+                : province.region === 'International'
                 ? `${province.country} • International city`
                 : `${province.region} Vietnam • ${province.desc.split('•')[1] || province.desc}`;
             document.getElementById('heroWeatherEmoji').textContent = province.icon;
@@ -242,14 +371,17 @@
             status.textContent = `Loading current weather for ${province.name}...`;
             status.hidden = false;
 
-            const query = encodeURIComponent(`${province.name},${province.countryCode}`);
-            const currentUrl = `${WEATHER_API_URL}?q=${query}`;
+            const currentUrl = Number.isFinite(province.latitude) && Number.isFinite(province.longitude)
+                ? `${WEATHER_API_URL}?lat=${encodeURIComponent(province.latitude)}&lon=${encodeURIComponent(province.longitude)}`
+                : `${WEATHER_API_URL}?q=${encodeURIComponent(`${province.name},${province.countryCode}`)}`;
 
             try {
                 const response = await fetch(currentUrl, { cache: 'no-store' });
                 const weather = await response.json();
                 if (!response.ok) {
-                    throw new Error(getWeatherApiError(response.status, weather.message));
+                    const error = new Error(getWeatherApiError(response.status, weather.message));
+                    error.status = response.status;
+                    throw error;
                 }
                 if (requestId !== activeWeatherRequest) return;
 
@@ -258,6 +390,13 @@
                 status.textContent = `Live current conditions updated for ${weather.name}, ${province.country}.`;
             } catch (error) {
                 if (requestId !== activeWeatherRequest) return;
+                if (error.status === 404) {
+                    markWeatherLocationUnavailable(province);
+                    renderProvinceList();
+                    status.className = 'mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800';
+                    status.textContent = `${province.name} was removed because OpenWeather has no current-weather data for it.`;
+                    return;
+                }
                 status.className = 'mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800';
                 status.textContent = `Could not load weather for ${province.name}: ${error.message}`;
                 window.alert(`Could not load weather for ${province.name}.\n\n${error.message}`);
@@ -484,39 +623,110 @@
                 clearBtn.classList.add('hidden');
             }
             renderProvinceList();
+            scheduleGlobalLocationSearch(val);
         }
 
         function clearSearch() {
             document.getElementById('sidebarSearch').value = '';
+            document.getElementById('globalSearchInput').value = '';
             document.getElementById('clearSearchBtn').classList.add('hidden');
+            globalSearchRequest += 1;
+            globalSearchResults = [];
+            document.getElementById('locationSearchStatus').textContent = 'Search cities, towns, regions, or countries worldwide.';
             renderProvinceList();
         }
 
         function onGlobalSearch(query) {
-            if (!query) return;
-            const normalizedQuery = query.toLowerCase();
-            const match = WEATHER_LOCATIONS_DATA.find(p =>
-                p.name.toLowerCase().includes(normalizedQuery) ||
-                p.country.toLowerCase().includes(normalizedQuery)
-            );
-            if (match) {
-                currentProvince = match;
-                localStorage.setItem('weatherSelectedLocation', match.name);
-                updateDashboard(match);
+            document.getElementById('sidebarSearch').value = query;
+            filterProvinces();
+        }
+
+        function scheduleGlobalLocationSearch(query) {
+            globalSearchRequest += 1;
+            const requestId = globalSearchRequest;
+            clearTimeout(globalSearchTimer);
+            const trimmedQuery = query.trim();
+            const status = document.getElementById('locationSearchStatus');
+            if (trimmedQuery.length < 2) {
+                globalSearchResults = [];
+                status.textContent = 'Search cities, towns, regions, or countries worldwide.';
                 renderProvinceList();
+                return;
+            }
+
+            globalSearchResults = [];
+            renderProvinceList();
+            status.textContent = 'Searching worldwide places...';
+            globalSearchTimer = setTimeout(
+                () => void searchGlobalLocations(trimmedQuery, requestId),
+                350
+            );
+        }
+
+        async function searchGlobalLocations(query, requestId) {
+            const url = new URL(GEOCODING_API_URL);
+            url.searchParams.set('name', query);
+            url.searchParams.set('count', '10');
+            url.searchParams.set('language', 'en');
+            url.searchParams.set('format', 'json');
+
+            try {
+                const response = await fetch(url, { cache: 'force-cache' });
+                if (!response.ok) throw new Error(`Global place search failed (${response.status}).`);
+                const result = await response.json();
+                if (requestId !== globalSearchRequest) return;
+
+                globalSearchResults = (Array.isArray(result.results) ? result.results : [])
+                    .filter(location => (
+                        typeof location.name === 'string'
+                        && typeof location.country_code === 'string'
+                        && Number.isFinite(location.latitude)
+                        && Number.isFinite(location.longitude)
+                    ))
+                    .map(location => ({
+                        name: location.name,
+                        country: location.country || location.country_code,
+                        countryCode: location.country_code.toUpperCase(),
+                        admin1: location.admin1 || '',
+                        latitude: location.latitude,
+                        longitude: location.longitude,
+                        geonameId: location.id,
+                        featureCode: location.feature_code || '',
+                        region: 'International',
+                        temp: '--',
+                        weather: 'Select to load current conditions',
+                        icon: '🌐',
+                        desc: [location.admin1, location.country].filter(Boolean).join(' • '),
+                        outsideVerdict: '',
+                        insideVerdict: '',
+                        score: 0,
+                        isGlobalSearchResult: true,
+                    }))
+                    .filter(location => !isWeatherLocationUnavailable(location));
+
+                const status = document.getElementById('locationSearchStatus');
+                status.textContent = globalSearchResults.length
+                    ? `${globalSearchResults.length} worldwide places found.`
+                    : 'No worldwide places found. Try a more specific name.';
+                renderProvinceList();
+            } catch (error) {
+                if (requestId !== globalSearchRequest) return;
+                console.error('Could not search worldwide locations.', error);
+                document.getElementById('locationSearchStatus').textContent =
+                    `Worldwide search failed: ${error.message}`;
             }
         }
 
         document.getElementById('globalSearchInput').addEventListener('keydown', event => {
             if (event.key !== 'Enter') return;
             const query = event.currentTarget.value.trim().toLowerCase();
-            const match = WEATHER_LOCATIONS_DATA.find(province => province.name.toLowerCase() === query);
+            const match = WEATHER_LOCATIONS_DATA.find(province => province.name.toLowerCase() === query)
+                || globalSearchResults.find(location => (
+                    location.name.toLowerCase() === query
+                    || `${location.name}, ${location.country}`.toLowerCase() === query
+                ));
             if (!match) return;
-            currentProvince = match;
-            localStorage.setItem('weatherSelectedLocation', match.name);
-            renderProvinceList();
-            updateDashboard(match);
-            loadWeatherData(match);
+            selectProvince(match);
         });
 
         function handleNavClick(tab) {

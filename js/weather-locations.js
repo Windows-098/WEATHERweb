@@ -1,30 +1,53 @@
 const WEATHER_API_URL = 'https://weather-api.weatherdomain.workers.dev/weather';
-const UNAVAILABLE_WEATHER_LOCATIONS = new Set([
-    'Hai Phong',
-    'Ba Ria - Vung Tau',
-    'Binh Dinh',
-    'Binh Phuoc',
-    'Binh Thuan',
-    'Dak Lak',
-    'Dak Nong',
-    'Dien Bien',
-    'Dong Nai',
-    'Dong Thap',
-    'Ha Nam',
-    'Hau Giang',
-    'Khanh Hoa',
-    'Kien Giang',
-    'Lam Dong',
-    'Nghe An',
-    'Ninh Thuan',
-    'Phu Yen',
-    'Quang Binh',
-    'Quang Nam',
-    'Quang Ninh',
-    'Thua Thien Hue',
-    'Tien Giang',
-    'Vinh Phuc'
-]);
+const GEOCODING_API_URL = 'https://geocoding-api.open-meteo.com/v1/search';
+const UNAVAILABLE_WEATHER_LOCATION_STORAGE_KEY = 'weatherUnavailableLocationKeys';
+const UNAVAILABLE_WEATHER_LOCATION_KEYS = new Set(readUnavailableWeatherLocationKeys());
+
+function readUnavailableWeatherLocationKeys() {
+    const stored = localStorage.getItem(UNAVAILABLE_WEATHER_LOCATION_STORAGE_KEY);
+    if (!stored) return [];
+
+    try {
+        const keys = JSON.parse(stored);
+        if (Array.isArray(keys) && keys.every(key => typeof key === 'string')) return keys;
+        throw new Error('Stored unavailable-location data is invalid.');
+    } catch (error) {
+        console.error('Could not read unavailable weather locations.', error);
+        return [];
+    }
+}
+
+function normalizeWeatherLocationName(name) {
+    return name.normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, ' ')
+        .trim();
+}
+
+function getWeatherLocationKeys(location) {
+    const keys = [`name:${normalizeWeatherLocationName(location.name)}|${(location.countryCode || '').toUpperCase()}`];
+    if (Number.isInteger(location.geonameId)) keys.push(`id:${location.geonameId}`);
+    return keys;
+}
+
+function isWeatherLocationUnavailable(location) {
+    return getWeatherLocationKeys(location).some(key => UNAVAILABLE_WEATHER_LOCATION_KEYS.has(key));
+}
+
+function markWeatherLocationUnavailable(location) {
+    for (const key of getWeatherLocationKeys(location)) {
+        UNAVAILABLE_WEATHER_LOCATION_KEYS.add(key);
+    }
+    try {
+        localStorage.setItem(
+            UNAVAILABLE_WEATHER_LOCATION_STORAGE_KEY,
+            JSON.stringify(Array.from(UNAVAILABLE_WEATHER_LOCATION_KEYS))
+        );
+    } catch (error) {
+        console.error('Could not persist unavailable weather location.', error);
+    }
+}
 
 const INTERNATIONAL_WEATHER_LOCATIONS = [
     { name: 'Tokyo', country: 'Japan', countryCode: 'JP', icon: '🇯🇵' },

@@ -3,6 +3,7 @@
 <html lang="en"><head>
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<link rel="stylesheet" href="../css/weather-chat.css">
 <title>OpenWeather Vietnam - Weather Dashboard</title>
 <!-- Google Fonts: Plus Jakarta Sans -->
 <link href="https://fonts.googleapis.com" rel="preconnect"/>
@@ -57,7 +58,7 @@
 <!-- Global City Fast Find Input -->
 <div class="relative hidden sm:block w-52 xl:w-64">
 <span class="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[18px] pointer-events-none">search</span>
-<input class="w-full bg-slate-800/90 border border-slate-700 rounded-lg pl-9 pr-8 py-1.5 text-xs text-slate-100 placeholder-slate-400 focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500 transition" id="globalSearchInput" oninput="onGlobalSearch(this.value)" placeholder="Jump to city (e.g. Da Nang)..." type="text"/>
+<input class="w-full bg-slate-800/90 border border-slate-700 rounded-lg pl-9 pr-8 py-1.5 text-xs text-slate-100 placeholder-slate-400 focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500 transition" id="globalSearchInput" oninput="onGlobalSearch(this.value)" placeholder="Search places worldwide..." aria-label="Search locations worldwide" type="text"/>
 <kbd class="hidden xl:inline-block absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] bg-slate-700 text-slate-300 font-mono px-1 rounded">⌘K</kbd>
 </div>
 <!-- Logged In User Profile Badge -->
@@ -93,7 +94,7 @@
 <span class="material-symbols-outlined text-sky-600 text-[18px]">location_on</span>
                             Weather Locations
                         </h2>
-<p class="text-[11px] text-slate-500">Vietnam and international cities</p>
+<p class="text-[11px] text-slate-500">Search cities, towns, regions, and countries worldwide</p>
 </div>
 <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 border border-sky-200" id="provinceCountBadge">
                         59 Locations
@@ -102,11 +103,13 @@
 <!-- Live Search Box -->
 <div class="relative">
 <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[18px]">search</span>
-<input class="w-full bg-white border border-slate-200 rounded-xl pl-9 pr-8 py-2 text-xs text-slate-700 placeholder-slate-400 focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100 transition shadow-inner" id="sidebarSearch" oninput="filterProvinces()" placeholder="Search city or country..." type="text"/>
+<input class="w-full bg-white border border-slate-200 rounded-xl pl-9 pr-8 py-2 text-xs text-slate-700 placeholder-slate-400 focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100 transition shadow-inner" id="sidebarSearch" oninput="filterProvinces()" placeholder="Search any place worldwide..." aria-label="Search cities, towns, regions, and countries" type="text"/>
 <button class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600" id="clearSearchBtn" onclick="clearSearch()">
 <span class="material-symbols-outlined text-[16px]">cancel</span>
 </button>
 </div>
+<p class="text-[10px] text-slate-500" id="locationSearchStatus" role="status" aria-live="polite">Search cities, towns, regions, or countries worldwide.</p>
+<p class="text-[10px] text-slate-400">Place data: <a class="underline hover:text-sky-700" href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo / GeoNames</a></p>
 <!-- Location filters -->
 <div class="grid grid-cols-3 sm:grid-cols-5 gap-1.5 pt-1">
 <button class="region-chip active py-1 px-2 text-[11px] font-semibold rounded-lg bg-sky-600 text-white text-center transition" id="rf-all" onclick="setRegionFilter('all')">
@@ -433,4 +436,5 @@
 <script src="../js/weather-locations.js" defer></script>
 <script src="../js/dashboard.js" defer></script>
 <script type="module" src="../js/dashboard-auth.js"></script>
+<script type="module" src="../js/weather-chat.js"></script>
 </body></html>

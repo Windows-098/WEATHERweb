@@ -16,8 +16,20 @@
             "Thua Thien Hue", "Tien Giang", "Tra Vinh", "Tuyen Quang", "Vinh Long",
             "Vinh Phuc", "Yen Bai"
         ]
-            .filter(province => !UNAVAILABLE_WEATHER_LOCATIONS.has(province))
-            .concat(INTERNATIONAL_WEATHER_LOCATIONS.map(location => location.name));
+            .filter(province => !isWeatherLocationUnavailable({
+                name: province,
+                countryCode: 'VN',
+            }))
+            .concat(INTERNATIONAL_WEATHER_LOCATIONS.map(location => location.name))
+            .filter(name => {
+                const internationalLocation = INTERNATIONAL_WEATHER_LOCATIONS.find(
+                    location => location.name === name
+                );
+                return !isWeatherLocationUnavailable({
+                    name,
+                    countryCode: internationalLocation?.countryCode || 'VN',
+                });
+            });
 
         /* Authentication and App State */
         let selectedProvince = "Ha Noi";

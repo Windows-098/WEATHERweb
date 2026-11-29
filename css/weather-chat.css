@@ -1,0 +1,283 @@
+.weather-chat-widget {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    z-index: 120;
+    font-family: inherit;
+}
+
+.weather-chat-toggle {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 52px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 999px;
+    background: #0369a1;
+    color: #fff;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, .24);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.weather-chat-toggle:hover {
+    background: #075985;
+}
+
+.weather-chat-toggle:focus-visible,
+.weather-chat-panel button:focus-visible,
+.weather-chat-panel input:focus-visible {
+    outline: 3px solid #38bdf8;
+    outline-offset: 3px;
+}
+
+.weather-chat-panel {
+    position: absolute;
+    right: 0;
+    bottom: 64px;
+    display: flex;
+    flex-direction: column;
+    width: min(370px, calc(100vw - 32px));
+    height: min(520px, calc(100vh - 120px));
+    min-height: 360px;
+    overflow: hidden;
+    border: 1px solid #dbeafe;
+    border-radius: 18px;
+    background: #fff;
+    box-shadow: 0 16px 48px rgba(15, 23, 42, .22);
+}
+
+.weather-chat-panel[hidden] {
+    display: none;
+}
+
+.weather-chat-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px 18px;
+    background: #0f172a;
+    color: #fff;
+}
+
+.weather-chat-heading {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 800;
+}
+
+.weather-chat-subheading {
+    margin: 3px 0 0;
+    color: #cbd5e1;
+    font-size: .75rem;
+}
+
+.weather-chat-close {
+    width: 36px;
+    height: 36px;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: #fff;
+    font-size: 1.4rem;
+    cursor: pointer;
+}
+
+.weather-chat-tabs {
+    display: flex;
+    gap: 6px;
+    padding: 10px 14px 0;
+    background: #fff;
+}
+
+.weather-chat-tab {
+    flex: 1;
+    min-height: 38px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    color: #64748b;
+    font: inherit;
+    font-size: .82rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.weather-chat-tab[aria-selected="true"] {
+    border-bottom-color: #0284c7;
+    color: #075985;
+}
+
+.weather-chat-account-status {
+    padding: 8px 16px;
+    background: #f0f9ff;
+    color: #334155;
+    font-size: .75rem;
+    line-height: 1.4;
+}
+
+.weather-chat-account-status a {
+    margin-left: 4px;
+    color: #0369a1;
+    font-weight: 700;
+}
+
+.weather-chat-messages {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 12px;
+    overflow-y: auto;
+    padding: 16px;
+    background: #f8fafc;
+}
+
+.weather-chat-messages[hidden],
+.weather-chat-suggestions[hidden],
+.weather-chat-form[hidden] {
+    display: none;
+}
+
+.weather-chat-message {
+    max-width: 88%;
+    padding: 10px 13px;
+    border-radius: 14px;
+    font-size: .88rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+
+.weather-chat-saved-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px;
+    background: #f8fafc;
+}
+
+.weather-chat-saved-list[hidden] {
+    display: none;
+}
+
+.weather-chat-saved-items {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.weather-chat-saved-item,
+.weather-chat-new {
+    width: 100%;
+    padding: 11px 12px;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    background: #fff;
+    color: #1e293b;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.weather-chat-saved-item:hover,
+.weather-chat-new:hover {
+    border-color: #7dd3fc;
+    background: #f0f9ff;
+}
+
+.weather-chat-new {
+    border-color: #bae6fd;
+    color: #075985;
+    font-weight: 700;
+}
+
+.weather-chat-message-assistant {
+    align-self: flex-start;
+    border: 1px solid #e2e8f0;
+    border-bottom-left-radius: 4px;
+    background: #fff;
+    color: #1e293b;
+}
+
+.weather-chat-message-user {
+    align-self: flex-end;
+    border-bottom-right-radius: 4px;
+    background: #0369a1;
+    color: #fff;
+}
+
+.weather-chat-suggestions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    padding: 10px 14px 0;
+    background: #fff;
+}
+
+.weather-chat-suggestion {
+    padding: 7px 10px;
+    border: 1px solid #bae6fd;
+    border-radius: 999px;
+    background: #f0f9ff;
+    color: #075985;
+    font: inherit;
+    font-size: .75rem;
+    cursor: pointer;
+}
+
+.weather-chat-suggestion:hover {
+    background: #e0f2fe;
+}
+
+.weather-chat-form {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 14px 14px;
+    background: #fff;
+}
+
+.weather-chat-input {
+    min-width: 0;
+    flex: 1;
+    padding: 11px 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 12px;
+    color: #0f172a;
+    font: inherit;
+    font-size: .88rem;
+}
+
+.weather-chat-send {
+    min-height: 42px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 12px;
+    background: #0369a1;
+    color: #fff;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.weather-chat-send:hover {
+    background: #075985;
+}
+
+@media (max-width: 480px) {
+    .weather-chat-widget {
+        right: 16px;
+        bottom: 16px;
+    }
+
+    .weather-chat-panel {
+        position: fixed;
+        right: 12px;
+        bottom: 78px;
+        width: calc(100vw - 24px);
+        height: min(520px, calc(100dvh - 100px));
+    }
+}

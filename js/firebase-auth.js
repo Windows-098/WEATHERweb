@@ -23,9 +23,8 @@ export const firebaseConfigured = [
     FIREBASE_CONFIG.appId,
 ].every(value => value && !value.startsWith("YOUR_"));
 
-export const auth = firebaseConfigured
-    ? getAuth(initializeApp(FIREBASE_CONFIG))
-    : null;
+export const firebaseApp = firebaseConfigured ? initializeApp(FIREBASE_CONFIG) : null;
+export const auth = firebaseApp ? getAuth(firebaseApp) : null;
 
 export const authReady = auth
     ? setPersistence(auth, browserLocalPersistence)
