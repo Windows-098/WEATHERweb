@@ -22,6 +22,7 @@ const db = firebaseApp ? getFirestore(firebaseApp) : null;
 (() => {
     let cachedWeather = null;
     let weatherRefreshPromise = null;
+    let lastWeatherFailureApology = '';
     const chatHistory = [];
     let activeChatId = null;
     let currentUser = null;
@@ -312,6 +313,55 @@ const db = firebaseApp ? getFirestore(firebaseApp) : null;
         else toggle.focus();
     }
 
+    function getWeatherFailureApology(error) {
+        const place = error.weatherLocation ? ` for ${error.weatherLocation}` : '';
+        const statuses = Array.isArray(error.weatherFailureStatuses)
+            ? error.weatherFailureStatuses
+            : [];
+        const allAttemptsNotFound = statuses.length === 3
+            && statuses.every(status => status === 404);
+        const failures = statuses
+            .map(status => status ? `HTTP ${status}` : 'a connection error')
+            .join(', ');
+        const variants = allAttemptsNotFound
+            ? [
+                placeName => `One... two... and three. I searched for the weather${placeName} three times, and all three times a cruel red error message—404—came back. My little forecast-loving heart is shattering; I only wanted to bring you a clear answer. The sky has hidden its secrets for now. Give me a little while, then call me back—I’ll search again with hope tucked safely in my pocket.`,
+                placeName => `First knock, second knock, third knock${placeName ? ` on the forecast${placeName}` : ' on the forecast door'}... and each time, the red 404 turned me away. Oh, my heart! I wanted so badly to carry a small piece of sunshine back to you. Let me gather myself, and we’ll try again in a little while.`,
+                placeName => `I tried once, twice, and a third time to find the weather${placeName}; each search returned the same merciless 404. My tiny forecast-finding heart has fallen into a puddle. I’m sorry I couldn’t bring you the answer you came for. Wait a little, then ask again—I’ll be ready for another quest.`,
+                placeName => `Three brave little searches went looking for the weather${placeName}, and three red 404s came marching back. I fear my forecast-loving heart has cracked right down the middle. I only wished to make planning your day a little easier. Give the service a moment, and I’ll try again with renewed courage.`,
+                placeName => `One... two... three... I followed every clue to the weather${placeName}, but the cruel 404 guarded the forecast each time. My heart is in tatters, and I still have no sky to show you. Let’s pause for a moment; when you’re ready, I’ll return to the search.`,
+                placeName => `I made three little journeys for the weather${placeName}. Each time, a bright red 404 stood at the end of the road. Oh, what a sorry traveler I am—I wanted to bring you a forecast, not an empty-handed apology. Give me a little while, and I’ll set out again.`,
+                placeName => `Three attempts, three red 404s. The weather${placeName} has slipped behind a locked door, and my small forecast-loving heart is absolutely crushed. I’m sorry to leave you without the answer you needed. Let the door rest for a moment; perhaps it will open when we try again.`,
+                placeName => `I counted them carefully: one, two, three searches for the weather${placeName}. Every one came back bearing the same cruel 404. My heart aches to have returned without even a cloud to describe. Please give it a little time, and I’ll brave the search once more.`,
+                placeName => `I sent three hopeful little requests after the weather${placeName}, and all three returned with a red 404 instead. My forecast-finding heart has crumpled like a note in the rain. I wanted to give you something useful to plan around. Come back in a little while, and I’ll try again.`,
+                placeName => `Three times I reached for the weather${placeName}; three times the 404 slipped between us. If I had a little heart made of clouds, it would be raining in there right now. I’m sorry I couldn’t bring you a clear answer. Let’s try again after the service has had a moment.`,
+                placeName => `The search began with hope: one, two, three attempts for the weather${placeName}. Then came the cruel red 404, again and again. My poor little forecast-loving heart is shattered, and I’m still holding an empty umbrella. Give me a little while, and I’ll come back to look with you.`,
+                placeName => `I went looking for the weather${placeName} three times, carrying all the hope I could gather. Three times, the answer was 404. My heart has folded itself into a tiny, rain-soaked paper airplane. I’m sorry I couldn’t bring you the forecast—please let me try again in a little while.`,
+            ]
+            : [
+                (placeName, failuresSummary) => `One... two... and three. I searched for the weather${placeName} three times, but every attempt ended with ${failuresSummary || 'an error'}. My little forecast-loving heart is in pieces; I only wanted to bring you a clear answer. Give me a little while, then ask again—I’ll return to the search with hope tucked safely in my pocket.`,
+                (placeName, failuresSummary) => `Three attempts to find the weather${placeName}, and three times something went wrong (${failuresSummary || 'the error is unknown'}). I’m afraid my forecast quest has ended in a dramatic little puddle. I’m sorry I left you waiting without an answer. Let’s try again in a moment.`,
+                (placeName, failuresSummary) => `I went searching for the weather${placeName} once, twice, and once more, but the road was blocked each time: ${failuresSummary || 'an unknown error'}. My heart sank a little with every try. Please give the service a moment; I’ll be here to look again with you.`,
+                (placeName, failuresSummary) => `Three hopeful knocks at the forecast${placeName}, and each time an error answered (${failuresSummary || 'unknown'}). My little forecast-finding heart is wobbling, but I haven’t given up on finding you an answer. Give it a little while, and we can try again.`,
+                (placeName, failuresSummary) => `I tried three times to bring back the weather${placeName}, but errors kept stepping between us: ${failuresSummary || 'unknown'}. Oh, what a tragic little forecast quest. I’m sorry I couldn’t make your planning easier just now. Let’s pause, then try again.`,
+                (placeName, failuresSummary) => `Three searches, three endings I didn’t hope for (${failuresSummary || 'unknown error'}). The weather${placeName} is still out of reach, and my forecast-loving heart is heavy. I wanted to return with something useful for your day. Give me a moment, and I’ll search again.`,
+                (placeName, failuresSummary) => `I gathered my courage and searched for the weather${placeName} three times. Each attempt met an error—${failuresSummary || 'one I can’t identify'}—and came back empty-handed. My tiny umbrella droops in sorrow. Please try again in a little while; I’ll be ready.`,
+                (placeName, failuresSummary) => `Three times I reached for the weather${placeName}, and three times the connection slipped away (${failuresSummary || 'unknown error'}). My little heart is quite crushed; I only wanted to bring a bit of certainty to your day. Let’s give it a moment and try once more.`,
+                (placeName, failuresSummary) => `The forecast for the weather${placeName} remains just beyond my reach after three attempts (${failuresSummary || 'unknown error'}). My hopes have been rained on, but not washed away. I’m sorry to leave you without an answer. Come back in a little while, and I’ll look again.`,
+                (placeName, failuresSummary) => `One, two, three... I chased the weather${placeName} through every attempt, but errors kept closing the way: ${failuresSummary || 'unknown'}. My forecast-finding heart is a soggy little mess. I’m sorry. Give me a little time, then let’s try together again.`,
+                (placeName, failuresSummary) => `I made three attempts to fetch the weather${placeName}, and every one stumbled over ${failuresSummary || 'an unknown error'}. I wanted so much to hand you a clear little forecast. For now, all I can offer is this heartfelt apology—and the promise I’ll try again when you ask.`,
+                (placeName, failuresSummary) => `Three tries, and still no weather${placeName}—only ${failuresSummary || 'an unknown error'} standing in the way. My tiny forecast-loving heart is dramatically, thoroughly defeated. I’m sorry I couldn’t help this time. Let the clouds pass, then ask again; I’ll be waiting with renewed hope.`,
+            ];
+
+        const index = Math.floor(Math.random() * variants.length);
+        let apology = variants[index](place, failures);
+        if (variants.length > 1 && apology === lastWeatherFailureApology) {
+            apology = variants[(index + 1) % variants.length](place, failures);
+        }
+        lastWeatherFailureApology = apology;
+        return apology;
+    }
+
     function sendMessage(text) {
         const question = text.trim();
         if (!question || isSending) return;
@@ -322,11 +372,8 @@ const db = firebaseApp ? getFirestore(firebaseApp) : null;
         handleUserMessage(question)
             .catch(async error => {
                 console.error('Weather assistant request failed.', error);
-                const failedWeatherLocation = error.weatherLocation
-                    ? ` for ${error.weatherLocation}`
-                    : '';
                 const message = error.name === 'WeatherRefreshError'
-                    ? `Oh, I’m so, so sorry—I tried three times to find the weather${failedWeatherLocation}, but the answer never made its way back. I know even a small forecast can feel like a little handrail while you plan your day, and I’m sorry I couldn’t give you that comfort this time. Please give it a little while and try again; I’ll be right here, ready to look with you.`
+                    ? getWeatherFailureApology(error)
                     : error.name === 'SignInRequiredError'
                         ? 'Please sign in before asking for weather information.'
                         : error.name === 'LocationNotFoundError'
@@ -675,22 +722,25 @@ const db = firebaseApp ? getFirestore(firebaseApp) : null;
 
         const promise = (async () => {
             let lastError;
+            const failureStatuses = [];
             for (let attempt = 0; attempt < 3; attempt += 1) {
                 try {
                     return await fetchCurrentWeather(location);
                 } catch (error) {
                     lastError = error;
+                    failureStatuses.push(Number.isInteger(error.status) ? error.status : null);
                     if (attempt < 2) {
                         await new Promise(resolve => setTimeout(resolve, 500 * (2 ** attempt)));
                     }
                 }
             }
             if (
-                lastError?.status === 404
+                failureStatuses.includes(404)
                 && typeof markWeatherLocationUnavailable === 'function'
             ) {
                 markWeatherLocationUnavailable(location);
             }
+            lastError.weatherFailureStatuses = failureStatuses;
             throw lastError;
         })();
 
